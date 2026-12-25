@@ -12,7 +12,7 @@ interface Pair { member_id: string; design_id: string; photo_id: string; consent
  * Pairs that have nothing to show and nothing under way. A failed cell is not here: it is
  * retried on its own, so a bulk action can never spend twice on something that keeps failing.
  */
-async function missingPairs(q: Q, groupId: string, order: QueueOrder): Promise<Pair[]> {
+async function missingPairs(q: Q, groupId: string, order: QueueOrder, only?: string[]): Promise<Pair[]> {
   return q<Pair[]>`
     select m.id as member_id, d.id as design_id, p.id as photo_id, p.consent_event_id,
            coalesce(last.epoch, 0) + 1 as epoch
@@ -25,15 +25,19 @@ async function missingPairs(q: Q, groupId: string, order: QueueOrder): Promise<P
       select epoch, status from render r where r.member_id = m.id and r.design_id = d.id
       order by epoch desc limit 1
     ) last on true
-    where m.group_id = ${groupId} and m.deleted_at is null
+    where m.group_id = ${groupId} and m.deleted_at is null and not gd.ruled_out
+      ${only ? q`and m.id = any(${only}::uuid[])` : q``}
       and (last.status is null or last.status in ('cancelled','expired'))
     order by ${order === "member"
       ? q`m.position, m.created_at, gd.position, d.id`
       : q`gd.position, d.id, m.position, m.created_at`}`;
 }
 
-export async function countMissing(groupId: string): Promise<number> {
-  return (await missingPairs(db(), groupId, "design")).length;
+/** How many previews each person still needs. */
+export async function countMissing(groupId: string): Promise<Record<string, number>> {
+  const by: Record<string, number> = {};
+  for (const p of await missingPairs(db(), groupId, "design")) by[p.member_id] = (by[p.member_id] ?? 0) + 1;
+  return by;
 }
 
 async function insertRender(t: Tx, groupId: string, p: Pair) {
@@ -66,14 +70,15 @@ const credits = (n: number) => `${n} credit${n === 1 ? "" : "s"}`;
 
 /**
  * Queues every missing preview. `expected` is the number the organizer was shown: if the group
- * changed since, nothing is queued and she is told the new number.
+ * changed since, nothing is queued and she is told the new number. `only` limits it to some people,
+ * so she can try a design on two of them before paying for everyone.
  */
-export async function enqueueMissing(groupId: string, order: QueueOrder, expected: number): Promise<number> {
+export async function enqueueMissing(groupId: string, order: QueueOrder, expected: number, only?: string[]): Promise<number> {
   if (env.demoMode) throw new UserError("Demo mode is on. You can replay stored previews but not make new ones.");
   const live = await accountCredits();
   return tx(async (t) => {
     await lock(t, LOCK.ledger);
-    const pairs = await missingPairs(t, groupId, order);
+    const pairs = await missingPairs(t, groupId, order, only);
     if (pairs.length === 0) throw new UserError("There is nothing new to preview.");
     if (pairs.length !== expected) {
       throw new UserError(`The group changed: this is now ${credits(pairs.length)}. Check and confirm again.`);

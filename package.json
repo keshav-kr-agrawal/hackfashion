@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "next dev",
+    "model": "tsx scripts/fetch-model.ts",
+    "prebuild": "npm run model",
     "build": "next build",
     "start": "tsx scripts/migrate.ts && next start",
     "db:migrate": "tsx scripts/migrate.ts",
@@ -24,6 +26,7 @@
     "aws4fetch": "^1.0.20",
     "clothsy-ai": "^0.1.1",
     "next": "^15.5.31",
+    "onnxruntime-node": "^1.31.1",
     "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -8,6 +8,8 @@ import { CopyButton, ErrorNote, useRun } from "./ui";
 
 export interface Row {
   id: string; name: string; size: string; phone: string; hasPhoto: boolean; rejected: boolean; expired: boolean; used: boolean; url: string | null;
+  /** Previews they can look at on their link, and how many they have answered about. */
+  previews: number; answered: number;
 }
 
 export function People({ groupId, groupName, organizer, rows, closed }: {
@@ -45,6 +47,9 @@ function PersonRow({ groupId, groupName, organizer, row, closed }: { groupId: st
   const linkLive = !closed && row.url && !row.expired && !row.used;
   const message = `Hi ${row.name}, we're choosing the outfit for ${groupName}. Please add one full-length photo here so we can see it on you: ${row.url} This link is only for you. ${organizer}`;
 
+  const ask = `Hi ${row.name}, here is how you look in the outfits for ${groupName}. Would you wear them? ${row.url} Only I can see your answer. ${organizer}`;
+  const canAsk = !closed && row.url && row.previews > 0 && row.used;
+
   if (editing) {
     return (
       <li className="py-4">
@@ -67,6 +72,7 @@ function PersonRow({ groupId, groupName, organizer, row, closed }: { groupId: st
         <p className={row.rejected ? "text-rust" : "text-soft"}>
           {row.rejected ? "The try-on service couldn't use this photo. Ask for one that shows just them, full length."
             : row.hasPhoto ? (linkLive ? "Photo is in. Their link lets them replace it." : "Photo is in") : row.expired ? "Their link has expired" : "Waiting for their photo"}
+          {row.previews > 0 && (row.answered >= row.previews ? ". They've answered about every design." : row.answered > 0 ? `. They've answered about ${row.answered} of ${row.previews} designs.` : ". They haven't said what they think yet.")}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {linkLive && (
@@ -74,6 +80,12 @@ function PersonRow({ groupId, groupName, organizer, row, closed }: { groupId: st
               <a className="btn btn-main btn-small" target="_blank" rel="noreferrer" href={`https://wa.me/${row.phone}?text=${encodeURIComponent(message)}`}>
                 {row.rejected ? "Ask again on WhatsApp" : "Send on WhatsApp"}
               </a>
+              <CopyButton className="btn btn-small" text={row.url!}>Copy link</CopyButton>
+            </>
+          )}
+          {canAsk && (
+            <>
+              <a className="btn btn-small" target="_blank" rel="noreferrer" href={`https://wa.me/${row.phone}?text=${encodeURIComponent(ask)}`}>Ask what they think</a>
               <CopyButton className="btn btn-small" text={row.url!}>Copy link</CopyButton>
             </>
           )}

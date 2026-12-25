@@ -1,10 +1,11 @@
 # Render blueprint. The free plan sleeps, which stops the queue and looks like a broken
-# submission during judging, so this uses the smallest plan that stays awake.
+# submission during judging. The starter plan stays awake but has 512 MB, and cutting people out for
+# the group picture needs more than that. To run on starter, set CUTOUTS to "off" and lose the picture.
 services:
   - type: web
     name: ek-jaisa
     runtime: node
-    plan: starter
+    plan: standard
     numInstances: 1
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
@@ -14,12 +15,15 @@ services:
         value: "22"
       - key: APP_SECRET
         generateValue: true
+      - key: CUTOUTS
+        value: "on"
       - key: CREDIT_BUDGET
         value: "20"
       - { key: DATABASE_URL, sync: false }
       - { key: APP_BASE_URL, sync: false }
       - { key: CLOTHSY_API_KEY, sync: false }
       - { key: SIGNUP_CODE, sync: false }
+      - { key: EXAMPLE_BOARD_URL, sync: false }
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }

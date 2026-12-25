@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cancelAction, decideAction, enqueueAction, raiseBudgetAction, reopenAction, replayAction, retryAction } from "@/app/actions";
+import { cancelAction, decideAction, enqueueAction, raiseBudgetAction, reopenAction, replayAction, retryAction, ruleOutAction } from "@/app/actions";
 import type { BoardData, Cell } from "@/lib/board";
+import { canStand, Together } from "./together";
 import { ErrorNote, useRun } from "./ui";
 
 type Design = BoardData["designs"][number];
@@ -18,6 +19,7 @@ export function Board({ groupId, initial, feed, token }: {
   const [data, setData] = useState(initial);
   const [offline, setOffline] = useState(false);
   const [view, setView] = useState<string | null>(null); // a design id: everyone side by side in it
+  const [picked, setPicked] = useState<string | null>(null); // the design worn in the group picture
   const [open, setOpen] = useState<{ member: string; design: string } | null>(null);
   useEffect(() => setData(initial), [initial]);
 
@@ -33,7 +35,7 @@ export function Board({ groupId, initial, feed, token }: {
   }, [feed]);
 
   // Quick while cells are landing, slow otherwise: photos arrive while she is looking at this.
-  const gap = data.active > 0 ? 1500 : 10_000;
+  const gap = data.active > 0 || data.cutting ? 1500 : 10_000;
   useEffect(() => {
     const t = setInterval(() => document.visibilityState === "visible" && void refresh(), gap);
     return () => clearInterval(t);
@@ -45,6 +47,22 @@ export function Board({ groupId, initial, feed, token }: {
   const img = (c: Cell, w?: 480 | 960) => `/api/img/render/${c.renderId}?${new URLSearchParams({ ...(w && { w: String(w) }), ...(token && { b: token }) })}`;
   const garment = (d: Design) => `/api/img/design/${d.id}?${new URLSearchParams({ w: "480", ...(token && { b: token }) })}`;
   const lined = data.designs.find((d) => d.id === view);
+  const cutSrc = (c: Cell) => `${img(c)}${token ? "&" : ""}cut`;
+  // The picture opens on the chosen design, or on whichever has the most people in it.
+  const standing = (d: Design) => (d.ruledOut ? 0 : data.members.filter((m) => canStand(cell(m.id, d.id))).length);
+  const best = data.designs.reduce<Design | undefined>((a, d) => (standing(d) > (a ? standing(a) : 0) ? d : a), undefined);
+  const worn = [picked, data.chosenDesignId].map((id) => data.designs.find((d) => d.id === id)).find((d) => d && standing(d) > 1) ?? (best && standing(best) > 1 ? best : undefined);
+  const lineUp = (id: string) => {
+    if (!worn) return setView(id);
+    setPicked(id);
+    document.getElementById("photo")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const deciding = useRun();
+  const choose = (d: Design) => {
+    const against = data.members.filter((m) => cell(m.id, d.id).says?.verdict === "no").map((m) => m.name);
+    if (against.length && !window.confirm(`${against.join(" and ")} told you privately they wouldn't wear this. Choose it anyway?`)) return;
+    deciding.run(() => decideAction(groupId, d.id), refresh);
+  };
   const anyReplay = Object.values(data.cells).some((c) => c.replayOf);
 
   if (data.designs.length === 0 || data.members.length === 0) {
@@ -75,7 +93,15 @@ export function Board({ groupId, initial, feed, token }: {
       {lined ? (
         <LineUp {...{ data, design: lined, cell, img, setView }} onOpen={(m) => setOpen({ member: m, design: lined.id })} />
       ) : (
-        <Grid {...{ data, cell, img, garment, groupId, refresh, setView }} onOpen={(m, d) => setOpen({ member: m, design: d })} />
+        <>
+        {worn && (
+          <Together {...{ data, cell, cutSrc }} design={worn} setDesign={setPicked} onOpen={(m) => setOpen({ member: m, design: worn.id })}
+            choose={org && choose} choosing={deciding.pending} />
+        )}
+        {worn && <h2 className="mb-4">One by one</h2>}
+        <ErrorNote>{deciding.error}</ErrorNote>
+        <Grid {...{ data, cell, img, garment, groupId, refresh, lineUp, choose, standing }} onOpen={(m, d) => setOpen({ member: m, design: d })} />
+        </>
       )}
 
       {open && (
@@ -93,7 +119,14 @@ function Controls({ groupId, data, org, done, refresh }: {
   const [confirming, setConfirming] = useState(false);
   const [order, setOrder] = useState<"design" | "member">("design");
   const { pending, error, run, clear } = useRun();
-  const { credits, missing } = org;
+  const { credits } = org;
+  // People who still need previews. She can leave some out and come back for them.
+  const needing = data.members.filter((m) => org.missingBy[m.id]);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const chosen = needing.filter((m) => !skipped.includes(m.id));
+  const all = org.missing;
+  const missing = chosen.reduce((n, m) => n + org.missingBy[m.id]!, 0);
+  const untried = needing.length > 2 && data.designs.length > 1 && done === 0;
   const short = missing > credits.available;
   const withPhoto = data.members.filter((m) => m.hasPhoto).length;
   const minutes = Math.max(1, Math.ceil((Math.ceil(missing / Math.max(1, org.maxStarts)) - 1) + 0.6));
@@ -126,10 +159,30 @@ function Controls({ groupId, data, org, done, refresh }: {
         </div>
       )}
 
-      {missing > 0 && !data.chosenDesignId && !org.demo && (
+      {all > 0 && !data.chosenDesignId && !org.demo && (
         confirming ? (
           <div className="mt-4 border-t border-line pt-4">
-            <p className="font-medium">
+            {needing.length > 1 && (
+              <fieldset className="mb-4">
+                <legend className="mb-2 font-medium">Who to make them for</legend>
+                <div className="flex flex-wrap gap-2">
+                  {needing.map((m) => (
+                    <label key={m.id} className="btn btn-small cursor-pointer has-checked:border-ink has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-rani">
+                      <input type="checkbox" className="sr-only" checked={!skipped.includes(m.id)}
+                        onChange={(e) => setSkipped(e.target.checked ? skipped.filter((x) => x !== m.id) : [...skipped, m.id])} />
+                      {m.name}
+                    </label>
+                  ))}
+                </div>
+                {untried && (
+                  <p className="hint mt-2">
+                    <button type="button" className="link" onClick={() => setSkipped(needing.slice(2).map((m) => m.id))}>Start with two people</button>{" "}
+                    to see each design worn, rule one out, and make the rest with fewer credits.
+                  </p>
+                )}
+              </fieldset>
+            )}
+            <p className="font-medium" role="status">
               {plural(missing, "preview")} will use {plural(missing, "credit")}. You have {credits.available} left in this group's budget.
             </p>
             <p className="hint">Takes about {plural(minutes, "minute")}. A preview that fails gives its credit back.</p>
@@ -147,8 +200,8 @@ function Controls({ groupId, data, org, done, refresh }: {
                   ))}
                 </fieldset>
                 <div className="mt-3 flex flex-wrap gap-3">
-                  <button className="btn btn-main" disabled={pending}
-                    onClick={() => run(() => enqueueAction(groupId, order, missing), () => { setConfirming(false); void refresh(); })}>
+                  <button className="btn btn-main" disabled={pending || missing === 0}
+                    onClick={() => run(() => enqueueAction(groupId, order, missing, chosen.map((m) => m.id)), () => { setConfirming(false); setSkipped([]); void refresh(); })}>
                     {pending ? "Starting" : `Use ${plural(missing, "credit")}`}
                   </button>
                   <button className="btn" onClick={() => { setConfirming(false); clear(); }}>Not yet</button>
@@ -158,7 +211,7 @@ function Controls({ groupId, data, org, done, refresh }: {
           </div>
         ) : (
           <button className="btn btn-main mt-4" onClick={() => setConfirming(true)}>
-            Make {plural(missing, "preview")} for {plural(missing, "credit")}
+            Make {plural(all, "preview")} for {plural(all, "credit")}
           </button>
         )
       )}
@@ -200,14 +253,16 @@ function RaiseBudget({ groupId, by, refresh }: { groupId: string; by: number; re
 
 // --- the grid -------------------------------------------------------------------------------
 
-function Grid({ data, cell, img, garment, groupId, refresh, setView, onOpen }: {
+function Grid({ data, cell, img, garment, groupId, refresh, lineUp, choose, standing, onOpen }: {
   data: BoardData; cell: (m: string, d: string) => Cell; img: (c: Cell, w?: 480) => string; garment: (d: Design) => string;
-  groupId: string; refresh: () => Promise<void>; setView: (d: string) => void; onOpen: (m: string, d: string) => void;
+  groupId: string; refresh: () => Promise<void>; lineUp: (d: string) => void; choose: (d: Design) => void; standing: (d: Design) => number;
+  onOpen: (m: string, d: string) => void;
 }) {
   const { pending, error, run } = useRun();
   const org = Boolean(data.organizer);
   const cols = { gridTemplateColumns: `repeat(${data.designs.length}, minmax(0, 1fr))` };
-  const dim = (d: Design) => (data.chosenDesignId && data.chosenDesignId !== d.id ? "opacity-30 transition-opacity" : "transition-opacity");
+  const dim = (d: Design) => ((data.chosenDesignId ? data.chosenDesignId !== d.id : d.ruledOut) ? "opacity-30 transition-opacity" : "transition-opacity");
+  const said = (d: Design, v: "yes" | "no") => data.members.filter((m) => cell(m.id, d.id).says?.verdict === v).length;
   const doneIn = (d: Design) => data.members.filter((m) => cell(m.id, d.id).status === "done").length;
 
   return (
@@ -215,18 +270,24 @@ function Grid({ data, cell, img, garment, groupId, refresh, setView, onOpen }: {
       <ErrorNote>{error}</ErrorNote>
       <div className="grid items-end gap-2 sm:gap-4 md:pl-36" style={cols}>
         {data.designs.map((d) => (
-          <div key={d.id} className={`flex h-full flex-col ${dim(d)}`}>
-            <img src={garment(d)} alt="" className="h-24 w-full object-contain object-left-bottom sm:h-32" />
+          <div key={d.id} className="flex h-full flex-col">
+            <img src={garment(d)} alt="" className={`${dim(d)} h-24 w-full object-contain object-left-bottom sm:h-32`} />
             <h3 className="mt-2 text-sm leading-tight sm:text-base">{d.name}</h3>
             {d.price !== null && <p className="text-xs text-soft sm:text-sm">{rupees(d.price)}{d.sample && " (sample)"}</p>}
             {d.refused && <p className="text-xs text-rust">Not available for try-on</p>}
+            {d.ruledOut && <p className="text-xs text-soft sm:text-sm">Ruled out</p>}
+            {said(d, "yes") + said(d, "no") > 0 && <p className="text-xs sm:text-sm">{said(d, "yes") > 0 && `${said(d, "yes")} would wear it`}{said(d, "yes") > 0 && said(d, "no") > 0 && ", "}{said(d, "no") > 0 && <strong className="font-semibold text-rust">{said(d, "no")} wouldn't{said(d, "yes") === 0 && " wear it"}</strong>}</p>}
             <div className="mt-auto pt-2">
               {data.chosenDesignId === d.id ? (
                 <p className="flex min-h-9 items-center text-sm font-semibold text-bottle">Chosen</p>
-              ) : doneIn(d) > 0 && (
-                <button className="btn btn-small w-full px-1" onClick={() => setView(d.id)}>
-                  <span className="sm:hidden">Line up</span><span className="hidden sm:inline">Line everyone up</span>
+              ) : doneIn(d) > 0 && !d.ruledOut && (standing(d) > 1 || data.designs.every((x) => standing(x) < 2)) && (
+                <button className="btn btn-small w-full px-1" onClick={() => lineUp(d.id)}>
+                  <span className="sm:hidden">Together</span><span className="hidden sm:inline">See them together</span>
                 </button>
+              )}
+              {org && !data.chosenDesignId && data.designs.length > 1 && (d.ruledOut || doneIn(d) > 0) && (
+                <button className="min-h-9 w-full text-sm text-soft underline underline-offset-2 hover:text-ink" disabled={pending}
+                  onClick={() => run(() => ruleOutAction(groupId, d.id, !d.ruledOut), refresh)}>{d.ruledOut ? "Bring back" : "Rule out"}<span className="sr-only"> {d.name}</span></button>
               )}
             </div>
           </div>
@@ -244,7 +305,7 @@ function Grid({ data, cell, img, garment, groupId, refresh, setView, onOpen }: {
               {data.designs.map((d) => (
                 <div key={d.id} className={`min-w-0 ${dim(d)}`}>
                   <CellBox cell={cell(m.id, d.id)} person={m} design={d} src={img(cell(m.id, d.id), 480)} onOpen={() => onOpen(m.id, d.id)}
-                    retry={org && !data.chosenDesignId ? (id) => run(() => retryAction(groupId, id), refresh) : undefined} busy={pending} />
+                    retry={org && !data.chosenDesignId && !d.ruledOut ? (id) => run(() => retryAction(groupId, id), refresh) : undefined} busy={pending} />
                 </div>
               ))}
             </div>
@@ -262,8 +323,8 @@ function Grid({ data, cell, img, garment, groupId, refresh, setView, onOpen }: {
           ) : (
             <div className="grid gap-2 sm:gap-4" style={cols}>
               {data.designs.map((d) => (
-                <button key={d.id} className="btn btn-main btn-small px-1 leading-tight" disabled={pending || doneIn(d) === 0} aria-label={`Choose ${d.name}`}
-                  onClick={() => run(() => decideAction(groupId, d.id), refresh)}>
+                <button key={d.id} className="btn btn-main btn-small px-1 leading-tight" disabled={pending || d.ruledOut || doneIn(d) === 0} aria-label={`Choose ${d.name}`}
+                  onClick={() => choose(d)}>
                   <span className="sm:hidden">Choose</span><span className="hidden sm:inline">Choose this design</span>
                 </button>
               ))}
@@ -290,6 +351,11 @@ function CellBox({ cell, person, design, src, onOpen, retry, busy }: {
           <img key={cell.renderId} src={src} alt={altText(person, design)} className="land size-full object-cover object-top" />
         </button>
         <figcaption className="mt-0.5 text-[0.7rem] leading-tight text-soft sm:text-xs">{LABEL}</figcaption>
+        {cell.says && (
+          <p className={`mt-1 break-words text-xs leading-snug sm:text-sm ${cell.says.verdict === "no" ? "font-medium text-rust" : "text-bottle"}`}>
+            {cell.says.verdict === "no" ? "Wouldn't wear it" : "Would wear it"}{cell.says.note && <span className="block font-normal text-ink">“{cell.says.note}”</span>}
+          </p>
+        )}
       </figure>
     );
   }
@@ -311,6 +377,7 @@ function CellBox({ cell, person, design, src, onOpen, retry, busy }: {
     );
   }
   if (cell.status === "expired") return <div className={`${box} text-soft`}>Deleted after 30 days</div>;
+  if (design.ruledOut) return <div className={`${box} border border-dashed border-line !bg-white text-soft`}>Not made</div>;
   return <div className={`${box} border border-dashed border-[#bdb6c2] !bg-white text-soft`}>{person.hasPhoto ? "Not made yet" : "Waiting for a photo"}</div>;
 }
 

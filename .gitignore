@@ -16,6 +16,9 @@ downloads/
 Thumbs.db
 *.log
 
+# fetched by scripts/fetch-model.ts
+models/
+
 # local storage fallback
 .data/
 next-env.d.ts

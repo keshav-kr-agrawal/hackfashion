@@ -11,7 +11,8 @@ npm run db:migrate
 npm run dev
 ```
 
-Migrations also load the garment catalogue. In development anyone can create an account.
+Migrations also load the garment catalogue. `npm run model` fetches the 44 MB model behind the group
+picture. A build does this for you. Without it, or with `CUTOUTS=off`, the board works but has no group picture. In development anyone can create an account.
 
 ### Without spending credits
 
@@ -52,6 +53,10 @@ The user in that URL must be able to create databases. Each test file makes its 
 ORGANIZER_PASSWORD='...' npm run organizer -- you@example.com "Your Name" --admin
 ```
 
+The blueprint uses the `standard` plan (2 GB). The app reached 520 MB while cutting people out, and
+`starter` has 512 MB. To use `starter`, set `CUTOUTS=off`. Cutting takes about 5 seconds a person on two
+fast cores and longer on a small server, so people join the picture a little after their preview lands.
+
 Run one instance. The queue limits hold across several, but the login limits are per process.
 
 ## For the video and the judges
@@ -62,4 +67,6 @@ Run one instance. The queue limits hold across several, but the login limits are
 - Photos and previews are deleted after 30 days. For judging that ends on 29 January, make the demo
   group's photos and previews on or after 1 January.
 - Give judges a login made with `npm run organizer`. `CREDIT_BUDGET` caps what they can spend.
+- Set `EXAMPLE_BOARD_URL` to the demo group's board link. The front page then shows **See a finished
+  board**. Everyone in that group has to agree to being public first. Board links last 30 days.
 - The Operator page has the switch that stops all spending.

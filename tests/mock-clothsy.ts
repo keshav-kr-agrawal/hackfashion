@@ -8,9 +8,13 @@ import sharp from "sharp";
  * contract: ids, status codes, idempotency, one credit per finished try-on, refunds. It does not
  * do try-on. Results are flat cards stamped MOCK, so nobody can mistake one for a real render.
  */
-export interface MockOptions { renderMs?: number; credits?: number; enforceLimits?: boolean }
+export interface MockOptions {
+  renderMs?: number; credits?: number; enforceLimits?: boolean;
+  /** Returns the picture to answer with, in place of the stamped card. */
+  picture?: (t: { title: string; person: string }) => Promise<Uint8Array>;
+}
 
-interface TryOn { id: string; key: string; title: string; readyAt: number; fail: boolean; charged: boolean }
+interface TryOn { id: string; key: string; title: string; person: string; readyAt: number; fail: boolean; charged: boolean }
 
 export async function startMock(port = 0, opts: MockOptions = {}) {
   const state = {
@@ -47,6 +51,7 @@ export async function startMock(port = 0, opts: MockOptions = {}) {
     if (url.startsWith("/i/")) {
       if (state.brokenResults) return err(500, "INTERNAL_ERROR");
       const t = state.tryons.get(url.slice(3));
+      if (opts.picture && t) return void res.writeHead(200, { "Content-Type": "image/jpeg" }).end(await opts.picture(t));
       const hue = [...(t?.title ?? "")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="hsl(${hue} 30% 82%)"/>
         <circle cx="300" cy="190" r="70" fill="hsl(${hue} 20% 60%)"/><path d="M190 300h220l70 420H120z" fill="hsl(${hue} 45% 45%)"/>
@@ -83,7 +88,7 @@ export async function startMock(port = 0, opts: MockOptions = {}) {
       for (const [word, code] of state.rejectTitles) if (b.title.includes(word)) return err(422, code);
       if (state.credits < 1) return err(402, "INSUFFICIENT_CREDITS");
       state.credits--;
-      const t: TryOn = { id: randomUUID(), key, title: b.title, readyAt: Date.now() + state.renderMs, charged: true,
+      const t: TryOn = { id: randomUUID(), key, title: b.title, person: b.personImageId, readyAt: Date.now() + state.renderMs, charged: true,
         fail: [...state.failTitles].some((w) => b.title.includes(w)) };
       state.tryons.set(t.id, t);
       byKey.set(key, t);

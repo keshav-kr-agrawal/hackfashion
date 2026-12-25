@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ClothsyError, ConnectionError, TryOnFailedError, type TryOn } from "clothsy-ai";
 import { callClothsy, EnginePaused, forgetAccountCredits, retryAfterMs, setPaused } from "../clothsy";
 import { RETENTION_DAYS } from "../consent";
+import { type Cutout, cutOut, cutoutsOn } from "../cutout";
 import { db, lock, LOCK, type Tx, tx } from "../db";
 import { env } from "../env";
 import { sniffType } from "../images";
@@ -49,6 +50,7 @@ export class Worker {
   private stopping = false;
   private lastBeat = 0;
   private lastPurge = 0;
+  private cutting: Promise<void> | null = null;
 
   start() {
     this.loop ??= this.run();
@@ -87,11 +89,37 @@ export class Worker {
       this.lastPurge = now;
       await purgeExpired();
     }
+    if (!this.cutting && cutoutsOn()) {
+      this.cutting = this.cutNext()
+        .catch((e) => console.error("[worker] cutout failed", e))
+        .finally(() => { this.cutting = null; });
+    }
     while (!this.stopping && this.running.size < MAX_IN_FLIGHT) {
       const id = await this.claimNext();
       if (!id) break;
       this.launch(id);
     }
+  }
+
+  /** Cuts out one finished preview. Runs beside the queue, and never holds up or fails a render. */
+  private async cutNext() {
+    const [r] = await db()<{ id: string; group_id: string; result_storage_key: string }[]>`
+      select id, group_id, result_storage_key from render
+      where status = 'success' and source = 'api' and cutout_state is null order by finished_at limit 1`;
+    if (!r) return;
+    let cut: Cutout | null = null;
+    try {
+      const bytes = await storage.get(r.result_storage_key);
+      cut = bytes && (await cutOut(bytes));
+    } catch (e) {
+      console.error(`[worker] could not cut out ${r.id}`, e);
+    }
+    const key = cut && `results/${r.group_id}/${r.id}.cut.webp`;
+    if (cut && key) await storage.put(key, cut.bytes, "image/webp");
+    const saved = await db()`
+      update render set cutout_state = ${cut ? (cut.cropped ? "cropped" : "ready") : "none"}, cutout_key = ${key}
+      where id = ${r.id} and status = 'success' returning 1`;
+    if (!saved.length && key) await storage.delete(key); // removed while we were cutting
   }
 
   private async recoverStale() {

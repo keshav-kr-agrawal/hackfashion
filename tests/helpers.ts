@@ -6,7 +6,7 @@ import postgres from "postgres";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { forgetAccountCredits } from "@/lib/clothsy";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { consentFor } from "@/lib/consent";
 import { closeDb, db } from "@/lib/db";
 import { toggleDesign } from "@/lib/designs";
 import { Worker } from "@/lib/engine/worker";
@@ -32,7 +32,7 @@ export function useApp() {
       DATABASE_URL: url.toString(), APP_SECRET: "test-secret-".repeat(4), CLOTHSY_API_KEY: "clothsy_live_test",
       STORAGE_DIR: ctx.storageDir, CREDIT_BUDGET: "60", QUEUE_MAX_STARTS_PER_MINUTE: "1000",
       QUEUE_MAX_POLLS_PER_MINUTE: "100000", QUEUE_MAX_UPLOADS_PER_MINUTE: "1000", QUEUE_POLL_MS: "20",
-      QUEUE_RETRY_BASE_MS: "5", REPLAY_RENDER_MS: "20", APP_BASE_URL: "http://test.local",
+      QUEUE_RETRY_BASE_MS: "5", REPLAY_RENDER_MS: "20", CUTOUTS: "off", APP_BASE_URL: "http://test.local",
     });
     await migrate();
     const [o] = await db()<{ id: string }[]>`
@@ -73,7 +73,7 @@ export async function until(check: () => Promise<boolean>, what: string, ms = 15
 export async function sendPhoto(memberId: string) {
   const [i] = await db()<{ id: string }[]>`select id from invite_token where member_id = ${memberId} and revoked_at is null`;
   await acceptPhoto(linkToken("invite", i!.id), {
-    version: CONSENT_VERSION, agreed: true, bytes: ctx.photo, ip: "10.0.0.1", userAgent: "test",
+    version: consentFor("en").version, agreed: true, bytes: ctx.photo, ip: "10.0.0.1", userAgent: "test",
   });
   return linkToken("invite", i!.id);
 }

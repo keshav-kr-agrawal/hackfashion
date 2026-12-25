@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { CONSENT_VERSION, CONSENT_WORDING, RETENTION_DAYS } from "./consent";
+import { currentConsent, RETENTION_DAYS } from "./consent";
 import { db, lock, LOCK, type Q, type Tx, tx } from "./db";
 import { refreshMember } from "./engine/queue";
 import { env } from "./env";
@@ -192,13 +192,14 @@ export async function acceptPhoto(
   if (invite.used) throw new UserError("This link was already used. Ask for a new one to change your photo.");
   if (invite.closed) throw new UserError("This group has already chosen, so it isn't taking photos.");
   if (!input.agreed) throw new UserError("Tick the box to agree before sending your photo.");
-  if (input.version !== CONSENT_VERSION) throw new UserError("The consent text changed. Reload the page and read it again.");
+  const wording = currentConsent(input.version);
+  if (!wording) throw new UserError("The consent text changed. Reload the page and read it again.");
   const photo = await cleanPhoto(input.bytes);
 
   const consentId = await tx(async (t) => {
     const [c] = await t<{ id: string }[]>`
       insert into consent_event (member_id, version, wording, ip, user_agent)
-      values (${invite.member_id}, ${CONSENT_VERSION}, ${CONSENT_WORDING}, ${input.ip}, ${input.userAgent?.slice(0, 400) ?? null})
+      values (${invite.member_id}, ${input.version}, ${wording}, ${input.ip}, ${input.userAgent?.slice(0, 400) ?? null})
       returning id`;
     await refreshMember(t, invite.member_id);
     return c!.id;
@@ -241,6 +242,42 @@ export async function withdraw(token: string) {
     return erased;
   });
   await deleteObjects(keys);
+}
+
+export interface OwnPreview { designId: string; design: string; renderId: string; verdict: "yes" | "no" | null; note: string | null; chosen: boolean }
+
+/** A member's own finished previews, and nobody else's. */
+export async function ownPreviews(invite: Invite): Promise<OwnPreview[]> {
+  return db()<OwnPreview[]>`
+    select distinct on (gd.position, d.id) d.id as "designId", d.name as design, r.id as "renderId", x.verdict, x.note,
+      (g.status in ('decided','ordered') and d.id = (select design_id from decision where group_id = g.id order by decided_at desc limit 1)) as chosen
+    from render r join design d on d.id = r.design_id join "group" g on g.id = r.group_id
+    join group_design gd on gd.group_id = g.id and gd.design_id = d.id and not gd.ruled_out
+    left join reaction x on x.member_id = r.member_id and x.design_id = d.id
+    where r.member_id = ${invite.member_id} and r.status = 'success' order by gd.position, d.id, r.epoch desc`;
+}
+
+/** Who has previews to look at, and how many of them they have answered about. */
+export async function previewCounts(groupId: string): Promise<Map<string, { ready: number; answered: number }>> {
+  const rows = await db()<{ member_id: string; ready: number; answered: number }[]>`
+    select r.member_id, count(distinct r.design_id)::int as ready, count(distinct x.design_id)::int as answered
+    from render r join group_design gd on gd.group_id = r.group_id and gd.design_id = r.design_id and not gd.ruled_out
+    left join reaction x on x.member_id = r.member_id and x.design_id = r.design_id
+    where r.group_id = ${groupId} and r.status = 'success' group by r.member_id`;
+  return new Map(rows.map((r) => [r.member_id, r]));
+}
+
+/** The wearer's answer about her own preview. Only the organizer ever sees it. */
+export async function react(token: string, designId: string, verdict: "yes" | "no", note: string) {
+  const invite = await findInvite(token);
+  if (!invite) throw new UserError("This link no longer works. Ask for a new one.");
+  if (invite.closed) throw new UserError("This group has already chosen.");
+  const done = await db()`
+    insert into reaction (member_id, design_id, verdict, note)
+    select ${invite.member_id}, ${designId}, ${verdict}, ${note.trim().slice(0, 140) || null}
+    where exists (select 1 from render where member_id = ${invite.member_id} and design_id = ${designId} and status = 'success')
+    on conflict (member_id, design_id) do update set verdict = excluded.verdict, note = excluded.note, updated_at = now() returning 1`;
+  if (!done.length) throw new UserError("That preview isn't here any more.");
 }
 
 // --- sharing the board --------------------------------------------------------------------

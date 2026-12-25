@@ -4,6 +4,7 @@
 
 - [Set it up, test it, deploy it](docs/SETUP.md)
 - [Decisions the brief left open](docs/DECISIONS.md)
+- [Submission text, video script and credit plan](docs/SUBMISSION.md)
 - [Garment image licences](catalogue/LICENCES.md)
 
 | Where | What |
@@ -11,10 +12,11 @@
 | `lib/engine/` | The queue and the worker: claims, idempotency keys, retries, recovery, replay |
 | `lib/clothsy.ts` | The only door to the API: rate limits, the spending switch, the `api_call` log |
 | `lib/ledger.ts` | Reserve, spend, refund |
+| `lib/cutout.ts`, `components/together.tsx` | The group picture: cutting people out, standing them together |
 | `lib/groups.ts`, `lib/consent.ts` | Roster, links, consent, photos, deletion |
 | `db/migrations/` | The schema and the rules it enforces |
 | `app/`, `components/` | The screens |
-| `tests/` | Engine and privacy tests, with the mock API |
+| `tests/` | Engine, privacy and group picture tests, with the mock API |
 
 The rest of this file is the original build brief.
 

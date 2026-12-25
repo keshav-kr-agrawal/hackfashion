@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrganizer, signIn, signOut, signUp } from "@/lib/auth";
 import { setPaused } from "@/lib/clothsy";
-import { toggleDesign, uploadDesign } from "@/lib/designs";
+import { ruleOut, toggleDesign, uploadDesign } from "@/lib/designs";
 import { cancelQueued, enqueueMissing, type QueueOrder, replayGroup, retryRender } from "@/lib/engine/queue";
 import { UserError } from "@/lib/errors";
 import {
-  addMember, createGroup, isUuid, type NewMember, ownGroup, raiseBudget, reissueInvite, removeMember, setSharing, updateMember, withdraw,
+  addMember, createGroup, isUuid, type NewMember, ownGroup, raiseBudget, react, reissueInvite, removeMember, setSharing, updateMember, withdraw,
 } from "@/lib/groups";
 import { decide, issueSheet, reopen } from "@/lib/orders";
 
@@ -84,8 +84,9 @@ export async function uploadDesignAction(g: string, _: Result, f: FormData): Pro
   });
 }
 
-export const enqueueAction = async (g: string, order: QueueOrder, expected: number) =>
-  onGroup(g, async () => void (await enqueueMissing(g, order === "member" ? "member" : "design", expected)));
+export const enqueueAction = async (g: string, order: QueueOrder, expected: number, only: string[]) =>
+  onGroup(g, async () => void (await enqueueMissing(g, order === "member" ? "member" : "design", expected, only.map(uuid))));
+export const ruleOutAction = async (g: string, id: string, out: boolean) => onGroup(g, () => ruleOut(g, uuid(id), out));
 export const retryAction = async (g: string, id: string) => onGroup(g, () => retryRender(g, uuid(id)));
 export const cancelAction = async (g: string) => onGroup(g, async () => void (await cancelQueued(g)));
 export const replayAction = async (g: string) => onGroup(g, async () => void (await replayGroup(g)));
@@ -98,6 +99,12 @@ export const issueSheetAction = async (g: string) => onGroup(g, async () => void
 /** Called from the member's page. Her link is her permission. */
 export async function withdrawAction(token: string): Promise<Result> {
   const r = await run(() => withdraw(token));
+  revalidatePath(`/m/${token}`);
+  return r;
+}
+
+export async function reactAction(token: string, designId: string, verdict: "yes" | "no", note: string): Promise<Result> {
+  const r = await run(() => react(token, uuid(designId), verdict === "yes" ? "yes" : "no", String(note)));
   revalidatePath(`/m/${token}`);
   return r;
 }

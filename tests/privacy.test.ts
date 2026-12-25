@@ -1,7 +1,7 @@
 import { readdir } from "node:fs/promises";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { CONSENT_VERSION, CONSENT_WORDING } from "@/lib/consent";
+import { consentFor } from "@/lib/consent";
 import { db, tx } from "@/lib/db";
 import { enqueueMissing } from "@/lib/engine/queue";
 import {
@@ -30,7 +30,7 @@ describe("consent and photos", () => {
     const groupId = await createGroup(ctx.organizerId, { name: "G", date: null, budget: 5, members: [{ name: "Meera" }] });
     const [m] = await listMembers(groupId);
     const token = linkToken("invite", m!.invite_id!);
-    const base = { version: CONSENT_VERSION, bytes: ctx.photo, ip: "1.2.3.4", userAgent: "ua" };
+    const base = { version: consentFor("en").version, bytes: ctx.photo, ip: "1.2.3.4", userAgent: "ua" };
     await expect(acceptPhoto(token, { ...base, agreed: false })).rejects.toThrow(/Tick the box/);
     await expect(acceptPhoto(token, { ...base, agreed: true, version: "old" })).rejects.toThrow(/changed/);
     await expect(acceptPhoto(token, { ...base, agreed: true, bytes: new TextEncoder().encode("<svg/>") })).rejects.toThrow(/JPEG or PNG/);
@@ -39,7 +39,7 @@ describe("consent and photos", () => {
 
     await acceptPhoto(token, { ...base, agreed: true });
     const [c] = await db()`select * from consent_event where member_id = ${m!.id}`;
-    expect(c).toMatchObject({ version: CONSENT_VERSION, wording: CONSENT_WORDING, ip: "1.2.3.4", user_agent: "ua" });
+    expect(c).toMatchObject({ version: consentFor("en").version, wording: consentFor("en").wording, ip: "1.2.3.4", user_agent: "ua" });
     // One use. The database never holds the token itself.
     await expect(acceptPhoto(token, { ...base, agreed: true })).rejects.toThrow(/already used/);
     const [i] = await db()`select token_hash from invite_token where member_id = ${m!.id}`;
@@ -51,7 +51,7 @@ describe("consent and photos", () => {
     const [m] = await listMembers(groupId);
     const tagged = await sharp(ctx.photo).withExif({ IFD0: { Copyright: "secret" }, IFD3: { GPSLatitude: "22/1 34/1 0/1" } }).jpeg().toBuffer();
     expect((await sharp(tagged).metadata()).exif).toBeTruthy();
-    await acceptPhoto(linkToken("invite", m!.invite_id!), { version: CONSENT_VERSION, agreed: true, bytes: new Uint8Array(tagged), ip: null, userAgent: null });
+    await acceptPhoto(linkToken("invite", m!.invite_id!), { version: consentFor("en").version, agreed: true, bytes: new Uint8Array(tagged), ip: null, userAgent: null });
     const [p] = await db()`select storage_key from photo where member_id = ${m!.id}`;
     expect((await sharp((await storage.get(p!.storage_key))!).metadata()).exif).toBeUndefined();
   });

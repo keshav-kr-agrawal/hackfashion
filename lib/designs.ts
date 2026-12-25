@@ -68,6 +68,15 @@ export async function toggleDesign(organizerId: string, groupId: string, designI
   });
 }
 
+/** Stops spending on a design without losing what it already showed. Queued previews are refunded. */
+export async function ruleOut(groupId: string, designId: string, out: boolean) {
+  await tx(async (t) => {
+    await lock(t, LOCK.ledger);
+    await t`update group_design set ruled_out = ${out} where group_id = ${groupId} and design_id = ${designId}`;
+    if (out) await cancelWhere(t, t`group_id = ${groupId} and design_id = ${designId}`, "This design was ruled out.");
+  });
+}
+
 export async function uploadDesign(
   organizerId: string,
   input: { name: string; title: string; price: number | null; fabric: string | null; bytes: Uint8Array; rights: boolean },

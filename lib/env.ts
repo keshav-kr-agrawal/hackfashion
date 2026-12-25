@@ -33,6 +33,8 @@ export const env = {
    */
   get maxPollsPerMinute() { return int("QUEUE_MAX_POLLS_PER_MINUTE", 55); },
   get maxUploadsPerMinute() { return int("QUEUE_MAX_UPLOADS_PER_MINUTE", 28); },
+  /** A finished board anyone may look at, linked from the front page. */
+  get exampleBoardUrl() { return process.env.EXAMPLE_BOARD_URL || null; },
   /** No call to Clothsy leaves the process. Only replays of stored renders run. */
   get demoMode() { return process.env.DEMO_MODE === "true" || process.env.DEMO_MODE === "1"; },
   /** How long one replayed cell takes to land. */

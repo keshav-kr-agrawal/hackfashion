@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  serverExternalPackages: ["sharp", "postgres"],
+  serverExternalPackages: ["sharp", "postgres", "onnxruntime-node"],
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
   async headers() {
