@@ -1,4 +1,5 @@
 import "./load-env";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Clothsy, ClothsyError } from "clothsy-ai";
@@ -9,7 +10,8 @@ import { cleanPhoto } from "../lib/images";
  *
  *   npm run day1 -- --person me.jpg --consent --designs rani-mirror-dress,cream-wool-coat
  *
- * Spends one credit per design. Without --designs it only checks the key and the balance.
+ * Spends one credit per design. Running it again with the same photo and design is the same try-on to
+ * Clothsy, so it costs nothing more; add --fresh to pay for a new one. Without --designs it only checks the key and the balance.
  */
 const args = process.argv.slice(2);
 const value = (flag: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
@@ -32,7 +34,9 @@ if (designs.length > before) fail(`That needs ${designs.length} credits and the 
 
 const out = path.join("downloads", `day1-${new Date().toISOString().slice(0, 16).replace(":", "")}`);
 await mkdir(out, { recursive: true });
-const photo = await clothsy.images.upload((await cleanPhoto(new Uint8Array(await readFile(person!)))).bytes);
+const cleaned = (await cleanPhoto(new Uint8Array(await readFile(person!)))).bytes;
+const photo = await clothsy.images.upload(cleaned);
+const run = args.includes("--fresh") ? String(Date.now()) : "";
 
 const rows: string[] = [];
 for (const d of designs) {
@@ -40,7 +44,8 @@ for (const d of designs) {
   let line: string;
   try {
     const garment = await clothsy.images.upload(new Uint8Array(await readFile(`catalogue/${d.slug}.jpg`)));
-    const r = await clothsy.tryons.run({ person: { imageId: photo.id }, garment: { imageId: garment.id }, title: d.title_for_api, consent: true });
+    const r = await clothsy.tryons.run({ person: { imageId: photo.id }, garment: { imageId: garment.id }, title: d.title_for_api, consent: true,
+      idempotencyKey: `day1-${createHash("sha256").update(cleaned).update(d.slug + run).digest("hex").slice(0, 48)}` });
     // Written down first: the credit is spent, and this link brings the picture back for 24 hours.
     await writeFile(path.join(out, `${d.slug}.url.txt`), `${r.resultUrl}\n`);
     const res = await fetch(r.resultUrl!);
