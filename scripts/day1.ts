@@ -41,6 +41,8 @@ for (const d of designs) {
   try {
     const garment = await clothsy.images.upload(new Uint8Array(await readFile(`catalogue/${d.slug}.jpg`)));
     const r = await clothsy.tryons.run({ person: { imageId: photo.id }, garment: { imageId: garment.id }, title: d.title_for_api, consent: true });
+    // Written down first: the credit is spent, and this link brings the picture back for 24 hours.
+    await writeFile(path.join(out, `${d.slug}.url.txt`), `${r.resultUrl}\n`);
     const res = await fetch(r.resultUrl!);
     if (!res.ok) throw new Error(`result download: HTTP ${res.status}`);
     await writeFile(path.join(out, `${d.slug}.result.jpg`), new Uint8Array(await res.arrayBuffer()));
