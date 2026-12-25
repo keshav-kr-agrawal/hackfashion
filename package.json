@@ -1,0 +1,47 @@
+{
+  "name": "ek-jaisa",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "tsx scripts/migrate.ts && next start",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "organizer": "tsx scripts/organizer.ts",
+    "day1": "tsx scripts/day1.ts",
+    "mock:clothsy": "tsx scripts/mock-clothsy.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/hind": "^5.3.1",
+    "@fontsource/rozha-one": "^5.3.1",
+    "aws4fetch": "^1.0.20",
+    "clothsy-ai": "^0.1.1",
+    "next": "^15.5.31",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  }
+}

@@ -1,0 +1,26 @@
+# Render blueprint. The free plan sleeps, which stops the queue and looks like a broken
+# submission during judging, so this uses the smallest plan that stays awake.
+services:
+  - type: web
+    name: ek-jaisa
+    runtime: node
+    plan: starter
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_SECRET
+        generateValue: true
+      - key: CREDIT_BUDGET
+        value: "20"
+      - { key: DATABASE_URL, sync: false }
+      - { key: APP_BASE_URL, sync: false }
+      - { key: CLOTHSY_API_KEY, sync: false }
+      - { key: SIGNUP_CODE, sync: false }
+      - { key: R2_ACCOUNT_ID, sync: false }
+      - { key: R2_ACCESS_KEY_ID, sync: false }
+      - { key: R2_SECRET_ACCESS_KEY, sync: false }
+      - { key: R2_BUCKET, sync: false }

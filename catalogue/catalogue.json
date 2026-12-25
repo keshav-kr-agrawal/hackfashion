@@ -1,0 +1,12 @@
+[
+  { "slug": "rani-mirror-dress", "name": "Rani mirror dress", "title_for_api": "Long pink silk dress with short sleeves", "price_inr": 6800, "fabric_note": "Silk satin, mirror work and embroidery", "accession": "1917.1068" },
+  { "slug": "marigold-dress", "name": "Marigold dress", "title_for_api": "Long yellow silk dress with short sleeves", "price_inr": 6200, "fabric_note": "Silk, embroidered yoke and hem", "accession": "1916.1469" },
+  { "slug": "teal-mirror-dress", "name": "Teal mirror dress", "title_for_api": "Long teal silk dress with short sleeves", "price_inr": 6500, "fabric_note": "Silk, silk thread embroidery", "accession": "1917.1071" },
+  { "slug": "bottle-green-dress", "name": "Bottle green dress", "title_for_api": "Long green silk dress with short sleeves", "price_inr": 6900, "fabric_note": "Silk, mirror work, striped border", "accession": "1916.1467" },
+  { "slug": "plum-mirror-dress", "name": "Plum mirror dress", "title_for_api": "Long dark purple silk dress with short sleeves", "price_inr": 6500, "fabric_note": "Embroidery with mirror inserts", "accession": "1917.1070" },
+  { "slug": "sea-green-mirror-dress", "name": "Sea green mirror dress", "title_for_api": "Long sea green silk dress with short sleeves", "price_inr": 6400, "fabric_note": "Silk, silk thread embroidery", "accession": "1917.1069" },
+  { "slug": "gold-silk-tunic", "name": "Gold silk tunic", "title_for_api": "Gold silk tunic with short sleeves", "price_inr": 5400, "fabric_note": "Silk, all-over embroidered motifs", "accession": "1916.1463" },
+  { "slug": "floral-cotton-coat", "name": "Floral cotton coat", "title_for_api": "Long floral printed cotton coat", "price_inr": 5800, "fabric_note": "Resist-dyed cotton with gold leaf", "accession": "1936.443" },
+  { "slug": "cream-wool-coat", "name": "Cream wool coat", "title_for_api": "Long cream wool coat with embroidered borders", "price_inr": 7200, "fabric_note": "Wool, embroidered borders", "accession": "1917.36" },
+  { "slug": "brocade-jacket", "name": "Brocade jacket", "title_for_api": "Short silk brocade jacket with long sleeves", "price_inr": 4900, "fabric_note": "Silk, metal thread, cotton lining", "accession": "1968.245" }
+]

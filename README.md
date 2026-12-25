@@ -1,5 +1,23 @@
 # Ek Jaisa: group try-on for outfits bought in multiples
 
+**Status:** the app described below is built. It has been tested against a mock of the Clothsy API, not yet with a real key.
+
+- [Set it up, test it, deploy it](docs/SETUP.md)
+- [Decisions the brief left open](docs/DECISIONS.md)
+- [Garment image licences](catalogue/LICENCES.md)
+
+| Where | What |
+| --- | --- |
+| `lib/engine/` | The queue and the worker: claims, idempotency keys, retries, recovery, replay |
+| `lib/clothsy.ts` | The only door to the API: rate limits, the spending switch, the `api_call` log |
+| `lib/ledger.ts` | Reserve, spend, refund |
+| `lib/groups.ts`, `lib/consent.ts` | Roster, links, consent, photos, deletion |
+| `db/migrations/` | The schema and the rules it enforces |
+| `app/`, `components/` | The screens |
+| `tests/` | Engine and privacy tests, with the mock API |
+
+The rest of this file is the original build brief.
+
 This document is the build context for a submission to HackTheFashion Global '26. It is written to be handed to a coding agent as the single source of truth, so that the agent can build without coming back with questions. It describes the problem, the users, the feature surface, what the Clothsy AI try-on API can and cannot do, the data model, the stack, the build order for five days, the demo script, and the parts that are genuinely hard.
 
 Read section 12 first if you only have five minutes. It lists the competition rules that constrain the build. Read section 13 second. It lists the assumptions this document could not verify.

@@ -1,0 +1,81 @@
+@import "tailwindcss";
+@import "@fontsource/rozha-one/latin-400.css";
+@import "@fontsource/rozha-one/devanagari-400.css";
+@import "@fontsource/hind/latin-400.css";
+@import "@fontsource/hind/latin-500.css";
+@import "@fontsource/hind/latin-600.css";
+
+/* Colours are taken from the garments in the catalogue: rani pink, marigold, bottle green,
+   on the grey they were photographed against. */
+@theme {
+  --font-display: "Rozha One", Georgia, serif;
+  --font-sans: "Hind", system-ui, sans-serif;
+  --color-ink: #241a2b;
+  --color-soft: #675d6e;
+  --color-line: #dcd8df;
+  --color-cloth: #efedf0;
+  --color-rani: #ae1347;
+  --color-rani-dark: #8a0c37;
+  --color-marigold: #e2a11b;
+  --color-bottle: #1d5a43;
+  --color-rust: #9a3a12;
+}
+
+@layer base {
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-ink antialiased; font-size: 1rem; line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { @apply font-display text-3xl leading-tight sm:text-4xl; }
+  h2 { @apply text-xl font-semibold leading-snug; }
+  h3 { @apply font-semibold; }
+  p { text-wrap: pretty; }
+  button, [type="submit"] { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--color-rani); outline-offset: 2px; }
+  dialog { margin: auto; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-white px-4 pt-0.5 font-medium text-ink transition-colors hover:bg-cloth disabled:opacity-50; }
+  .btn-main { @apply border-rani bg-rani text-white hover:border-rani-dark hover:bg-rani-dark; }
+  .btn-small { @apply min-h-9 px-3 text-sm; }
+  .link { @apply font-medium text-rani underline decoration-rani/40 underline-offset-4 hover:decoration-rani; }
+  .field { @apply block min-h-11 w-full rounded-md border border-[#aaa3b0] bg-white px-3 pt-0.5 text-base placeholder:text-[#8b8291]; }
+  .label { @apply mb-1 block text-sm font-medium; }
+  .hint { @apply text-sm text-soft; }
+  .page { @apply mx-auto w-full max-w-5xl px-4 sm:px-6; }
+  /* The woven border at the bottom of a dress. Used where a page or a document begins. */
+  .hem {
+    height: 10px;
+    background:
+      conic-gradient(from 135deg at 50% 0, var(--color-marigold) 90deg, transparent 0) 0 0 / 14px 7px repeat-x,
+      linear-gradient(var(--color-rani) 0 0) 0 100% / 100% 3px no-repeat,
+      var(--color-bottle);
+  }
+  .stage { background: var(--color-cloth); }
+}
+
+@keyframes sweep { to { transform: translateX(100%); } }
+.rendering { position: relative; overflow: hidden; }
+.rendering::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.75) 50%, transparent 80%);
+  animation: sweep 1.8s ease-in-out infinite;
+}
+@keyframes land { from { opacity: 0; } }
+.land { animation: land 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .rendering::after, .land { animation: none; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .no-print { display: none !important; }
+  body { font-size: 11pt; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sheet { border: 0 !important; padding: 0 !important; max-width: none !important; }
+  .sheet-item { break-inside: avoid; }
+  .sheet-preview { aspect-ratio: auto !important; height: var(--print-h) !important; object-fit: contain !important; object-position: left top !important; }
+  img.sheet-preview { background: none; }
+  main { padding: 0 !important; }
+}

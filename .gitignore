@@ -15,3 +15,8 @@ downloads/
 .DS_Store
 Thumbs.db
 *.log
+
+# local storage fallback
+.data/
+next-env.d.ts
+*.tsbuildinfo
