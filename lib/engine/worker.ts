@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ClothsyError, ConnectionError, TryOnFailedError, type TryOn } from "clothsy-ai";
 import { callClothsy, EnginePaused, forgetAccountCredits, retryAfterMs, setPaused } from "../clothsy";
 import { RETENTION_DAYS } from "../consent";
+import { colourMatch, type Lab, mainColours } from "../colour";
 import { type Cutout, cutOut, cutoutsOn } from "../cutout";
 import { db, lock, LOCK, type Tx, tx } from "../db";
 import { env } from "../env";
@@ -103,23 +104,37 @@ export class Worker {
 
   /** Cuts out one finished preview. Runs beside the queue, and never holds up or fails a render. */
   private async cutNext() {
-    const [r] = await db()<{ id: string; group_id: string; result_storage_key: string }[]>`
-      select id, group_id, result_storage_key from render
-      where status = 'success' and source = 'api' and cutout_state is null order by finished_at limit 1`;
+    const [r] = await db()<{ id: string; group_id: string; result_storage_key: string; garment: string }[]>`
+      select r.id, r.group_id, r.result_storage_key, d.garment_storage_key as garment from render r join design d on d.id = r.design_id
+      where r.status = 'success' and r.source = 'api' and r.cutout_state is null order by r.finished_at limit 1`;
     if (!r) return;
     let cut: Cutout | null = null;
+    let match: number | null = null;
     try {
       const bytes = await storage.get(r.result_storage_key);
       cut = bytes && (await cutOut(bytes));
+      if (cut) match = await colourMatch(cut.bytes, await this.garmentColours(r.garment));
     } catch (e) {
       console.error(`[worker] could not cut out ${r.id}`, e);
     }
     const key = cut && `results/${r.group_id}/${r.id}.cut.webp`;
     if (cut && key) await storage.put(key, cut.bytes, "image/webp");
     const saved = await db()`
-      update render set cutout_state = ${cut ? (cut.cropped ? "cropped" : "ready") : "none"}, cutout_key = ${key}
+      update render set cutout_state = ${cut ? (cut.cropped ? "cropped" : "ready") : "none"}, cutout_key = ${key}, colour_match = ${match}
       where id = ${r.id} and status = 'success' returning 1`;
     if (!saved.length && key) await storage.delete(key); // removed while we were cutting
+  }
+
+  private colours = new Map<string, Lab[]>();
+  private async garmentColours(key: string): Promise<Lab[]> {
+    let c = this.colours.get(key);
+    if (!c) {
+      const bytes = await storage.get(key);
+      const cut = bytes && (await cutOut(bytes));
+      // A garment that can't be told from its background gives no colours, so nothing is flagged.
+      this.colours.set(key, (c = cut ? await mainColours(cut.bytes) : []));
+    }
+    return c;
   }
 
   private async recoverStale() {

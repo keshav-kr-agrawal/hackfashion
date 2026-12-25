@@ -14,13 +14,13 @@ const PARTS: [string, string[]][] = [
   ["Where the photo goes", [
     "The phone shrinks the photo and leaves out camera details such as location. Our server strips them again.",
     "When the organizer makes previews, the photo is sent to Clothsy AI, a virtual try-on service. Clothsy AI says it deletes uploaded photos within 35 days. We can't delete that copy sooner.",
-    "For the group picture, our own server cuts each person out of their preview. Nothing is sent anywhere for that.",
+    "For the group picture, our own server cuts each person out of their preview. It also compares the colours with the garment's, to notice a preview that came out wrong. Nothing is sent anywhere for either.",
   ]],
   ["Who can see it", [
     "Only the organizer can see the photo.",
     "The organizer can see the previews, and so can anyone they send the board link to. The shop sees only the previews on its order.",
     "The organizer can save a picture of everyone together and send it on. We can't delete copies that have been saved or forwarded.",
-    "Only the organizer sees what someone said about their own previews.",
+    "Only the organizer sees what someone said about their own previews. If the organizer picks different designs for different people, the others can see who wears what, but not why.",
   ]],
   ["How long it stays", [
     `Photos and previews are deleted after ${RETENTION_DAYS} days. People can delete theirs sooner with the link they were sent, and organizers can remove a person at any time.`,

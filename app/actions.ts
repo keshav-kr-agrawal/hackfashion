@@ -92,7 +92,8 @@ export const cancelAction = async (g: string) => onGroup(g, async () => void (aw
 export const replayAction = async (g: string) => onGroup(g, async () => void (await replayGroup(g)));
 export const raiseBudgetAction = async (g: string, by: number) => onGroup(g, () => raiseBudget(g, by));
 export const shareAction = async (g: string, on: boolean) => onGroup(g, () => setSharing(g, on));
-export const decideAction = async (g: string, designId: string) => onGroup(g, (me) => decide(g, me, uuid(designId)));
+export const decideAction = async (g: string, designId: string, wear: Record<string, string> = {}) =>
+  onGroup(g, (me) => decide(g, me, uuid(designId), Object.fromEntries(Object.entries(wear).map(([m, d]) => [uuid(m), uuid(d)]))));
 export const reopenAction = async (g: string) => onGroup(g, () => reopen(g));
 export const issueSheetAction = async (g: string) => onGroup(g, async () => void (await issueSheet(g)));
 

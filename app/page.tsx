@@ -38,11 +38,12 @@ export default async function Home() {
             <li key={g.id}><img src={`/api/img/design/${g.id}?w=480`} alt={g.name} className="aspect-[3/4] w-full object-cover" /></li>
           ))}
         </ul>
-        <ol className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-3">
+        <ol className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Each person sends one photo", "Their link works on any phone. No account and no app."],
             ["You see them together", "One picture of everyone, and the outfits change at a tap. Each person tells you privately if they'd wear it."],
-            ["You choose, the shop gets the order", "One page with the design, the sizes and the previews you agreed on."],
+            ["Not everyone likes it? Mix", "Alike doesn't have to mean identical. See the fewest designs that nobody said no to."],
+            ["The shop gets the order", "One page with who wears what, the sizes and the previews you agreed on."],
           ].map(([t, d]) => (
             <li key={t}><h2 className="text-lg">{t}</h2><p className="mt-1 text-soft">{d}</p></li>
           ))}

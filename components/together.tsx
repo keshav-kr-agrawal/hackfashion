@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BoardData, Cell } from "@/lib/board";
+import type { Mix } from "@/lib/mix";
 
 /**
  * The family photograph: everyone cut out of their own preview and stood on one floor. Changing the
@@ -97,17 +98,28 @@ function load(src: string) {
 
 export const canStand = (c: Cell) => c.status === "done" && (c.cut === "ready" || c.cut === "cropped");
 
-export function Together({ data, design, setDesign, cell, cutSrc, onOpen, choose, choosing }: {
-  data: BoardData; design: Design; setDesign: (id: string) => void; cell: (m: string, d: string) => Cell; cutSrc: (c: Cell) => string;
-  onOpen: (member: string) => void; choose?: (d: Design) => void; choosing?: boolean;
+/** One design on everybody, or a mix where each person has their own. */
+export type Look = { kind: "one"; design: Design } | { kind: "mix"; mix: Mix };
+
+export function Together({ data, look, setLook, suggest, cell, cutSrc, onOpen, onSwap, choose, choosing }: {
+  data: BoardData; look: Look; setLook: (id: string | "mix") => void;
+  /** The fairest way to dress them, when she may see what people said. */
+  suggest?: Mix | null; onSwap?: (member: string) => void; cell: (m: string, d: string) => Cell; cutSrc: (c: Cell) => string;
+  onOpen: (member: string) => void; choose?: () => void; choosing?: boolean;
 }) {
   const designs = data.designs.filter((d) => !d.ruledOut && data.members.some((m) => canStand(cell(m.id, d.id))));
   // Somebody whose preview is still coming already has a place, so the picture fills in and nobody shifts.
   const coming = (c: Cell) => c.status === "queued" || c.status === "rendering" || (c.status === "done" && !c.cut && data.cutting);
   const people = data.members.filter((m) => data.designs.some((d) => !d.ruledOut && (canStand(cell(m.id, d.id)) || coming(cell(m.id, d.id)))));
-  const figuresFor = (d: Design) => people.map((m) => { const c = cell(m.id, d.id); return canStand(c) ? { src: cutSrc(c), cropped: c.cut === "cropped" } : null; });
-  const want = JSON.stringify(figuresFor(design));
-  const others = JSON.stringify(designs.filter((d) => d.id !== design.id).flatMap((d) => figuresFor(d).flatMap((f) => f?.src ?? [])));
+  const mix = look.kind === "mix" ? look.mix : null;
+  const named = (id: string) => data.designs.find((d) => d.id === id)?.name ?? "";
+  const wears = (m: string) => (look.kind === "one" ? look.design.id : (look.mix.wear[m] ?? look.mix.designs[0]!));
+  const worn = (m: string) => cell(m, wears(m));
+  const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+  const label = mix ? list(mix.designs.map((id, i) => (i ? named(id).toLowerCase() : named(id)))) : look.kind === "one" ? look.design.name : "";
+  const figuresFor = (at: (m: string) => string) => people.map((m) => { const c = cell(m.id, at(m.id)); return canStand(c) ? { src: cutSrc(c), cropped: c.cut === "cropped" } : null; });
+  const want = JSON.stringify(figuresFor(wears));
+  const others = JSON.stringify(designs.flatMap((d) => figuresFor(() => d.id).flatMap((f) => f?.src ?? [])));
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const showing = useRef<HTMLCanvasElement | null>(null);
@@ -177,18 +189,18 @@ export function Together({ data, design, setDesign, cell, cutSrc, onOpen, choose
       c.fillText(text, 50 * u, y + at * u);
     };
     line(data.name, 56, '"Rozha One", Georgia, serif', "#241a2b", 82);
-    line(design.name, 34, "Hind, sans-serif", "#241a2b", 126);
+    line(label, 34, "Hind, sans-serif", "#241a2b", 126);
     line("AI-generated try-on. Each person was made separately, so heights and sizes are not real.", 25, "Hind, sans-serif", "#675d6e", 170);
     const blob = await new Promise<Blob | null>((r) => out.toBlob(r, "image/jpeg", 0.9));
     if (!blob) throw new Error();
-    return new File([blob], `${data.name} - ${design.name}.jpg`.replace(/[\\/:*?"<>|]/g, ""), { type: "image/jpeg" });
+    return new File([blob], `${data.name} - ${label}.jpg`.replace(/[\\/:*?"<>|]/g, ""), { type: "image/jpeg" });
   }
 
   async function give(how: "share" | "save") {
     setNote("");
     try {
       const file = await picture();
-      if (how === "share") return await navigator.share({ files: [file], text: `${data.name}: everyone in the ${design.name.toLowerCase()}` });
+      if (how === "share") return await navigator.share({ files: [file], text: `${data.name}: everyone in the ${label.toLowerCase()}` });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(file);
       a.download = file.name;
@@ -201,42 +213,52 @@ export function Together({ data, design, setDesign, cell, cutSrc, onOpen, choose
   }
 
   const layout = useMemo(() => places(people.length), [people.length]);
-  const inIt = people.filter((m) => canStand(cell(m.id, design.id)));
+  const inIt = people.filter((m) => canStand(worn(m.id)));
   const waiting = data.members.length - inIt.length;
-  const apart = data.members.filter((m) => cell(m.id, design.id).cut === "none").map((m) => m.name);
+  const apart = data.members.filter((m) => worn(m.id).cut === "none").map((m) => m.name);
   const oneRow = layout.back === 0;
 
   return (
     <section aria-labelledby="together" className="mb-10 scroll-mt-4" id="photo">
-      <h2 id="together" className="font-display !text-2xl !font-normal">Everyone in the {design.name.toLowerCase()}</h2>
-      {designs.length > 1 && (
+      <h2 id="together" className="font-display !text-2xl !font-normal">{mix && mix.designs.length > 1 ? "Alike, not identical" : `Everyone in the ${label.toLowerCase()}`}</h2>
+      {(designs.length > 1 || mix) && (
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Change the outfit"
           onKeyDown={(e) => {
             const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-            const next = by && designs[(designs.findIndex((d) => d.id === design.id) + by + designs.length) % designs.length];
-            if (next) { setDesign(next.id); (e.currentTarget.children[designs.indexOf(next)] as HTMLElement).focus(); }
+            if (!by) return;
+            const tabs = Array.from(e.currentTarget.querySelectorAll("button"));
+            const next = tabs[(tabs.findIndex((b) => b.getAttribute("aria-pressed") === "true") + by + tabs.length) % tabs.length];
+            next?.click();
+            next?.focus();
           }}>
           {designs.map((d) => (
-            <button key={d.id} className={`btn btn-small ${d.id === design.id ? "border-ink bg-ink text-white hover:bg-ink" : ""}`} aria-pressed={d.id === design.id} onClick={() => setDesign(d.id)}>
-              {d.name}{data.chosenDesignId === d.id && " (chosen)"}
+            <button key={d.id} className={`btn btn-small ${!mix && look.kind === "one" && d.id === look.design.id ? "border-ink bg-ink text-white hover:bg-ink" : ""}`}
+              aria-pressed={look.kind === "one" && d.id === look.design.id} onClick={() => setLook(d.id)}>
+              {d.name}{data.chosenDesignId === d.id && !Object.keys(data.chosenWear).length && " (chosen)"}
             </button>
           ))}
+          {(mix || onSwap || Object.keys(data.chosenWear).length > 0) && (
+            <button className={`btn btn-small ${mix ? "border-ink bg-ink text-white hover:bg-ink" : ""}`} aria-pressed={Boolean(mix)} onClick={() => setLook("mix")}>
+              A mix{Object.keys(data.chosenWear).length > 0 && " (chosen)"}
+            </button>
+          )}
         </div>
       )}
       <figure className="mt-3">
         <div className="relative overflow-hidden bg-[#b9b1a6]">
           <canvas ref={canvas} className="block w-full" style={{ aspectRatio: "auto" }} role="img" width={layout.width} height={TOP + TALL + 75}
-            aria-label={`AI-generated picture of ${inIt.map((m) => m.name).join(", ")} standing together in the ${design.name}`} />
-          {oneRow && people.map((m, i) => canStand(cell(m.id, design.id)) && (
-            <button key={m.id} className="absolute inset-y-0 focus-visible:!-outline-offset-4" aria-label={`Look closer at ${m.name}`} onClick={() => onOpen(m.id)}
+            aria-label={`AI-generated picture of ${inIt.map((m) => m.name).join(", ")} standing together in the ${label}`} />
+          {oneRow && people.map((m, i) => canStand(worn(m.id)) && (
+            <button key={m.id} className="absolute inset-y-0 focus-visible:!-outline-offset-4" aria-label={mix && onSwap ? `Change what ${m.name} wears, now the ${named(wears(m.id))}` : `Look closer at ${m.name}`}
+              onClick={() => (mix && onSwap ? onSwap(m.id) : onOpen(m.id))}
               style={{ left: `${((layout.spots[i]!.x - PITCH / 2) / layout.width) * 100}%`, width: `${(PITCH / layout.width) * 100}%` }} />
           ))}
         </div>
         {oneRow ? (
-          <div aria-hidden className="relative h-6 text-center text-xs font-medium sm:text-sm">
+          <div aria-hidden className={`relative ${mix ? "h-[4.5rem] sm:h-11" : "h-6"} text-center text-xs font-medium sm:text-sm`}>
             {people.map((m, i) => (
-              <span key={m.id} className={`absolute truncate px-0.5 pt-1 ${canStand(cell(m.id, design.id)) ? "" : "text-soft"}`}
-                style={{ left: `${((layout.spots[i]!.x - PITCH / 2) / layout.width) * 100}%`, width: `${(PITCH / layout.width) * 100}%` }}>{m.name}</span>
+              <span key={m.id} className={`absolute px-0.5 pt-1 ${canStand(worn(m.id)) ? "" : "text-soft"}`}
+                style={{ left: `${((layout.spots[i]!.x - PITCH / 2) / layout.width) * 100}%`, width: `${(PITCH / layout.width) * 100}%` }}><span className="block truncate">{m.name}</span>{mix && <span className="line-clamp-3 font-normal leading-tight text-soft sm:line-clamp-1">{named(wears(m.id))}</span>}</span>
             ))}
           </div>
         ) : (
@@ -248,13 +270,51 @@ export function Together({ data, design, setDesign, cell, cutSrc, onOpen, choose
           {apart.length > 0 && ` ${apart.join(" and ")} couldn't be separated from the background, so look for them below.`}
         </figcaption>
       </figure>
+      {data.organizer && !data.chosenDesignId && <Verdict {...{ data, look, suggest, cell, named, list, setLook }} />}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        {choose && !data.chosenDesignId && <button className="btn btn-main" disabled={choosing} onClick={() => choose(design)}>Choose this design</button>}
+        {choose && !data.chosenDesignId && <button className="btn btn-main" disabled={choosing} onClick={choose}>{mix && mix.designs.length > 1 ? "Choose this mix" : "Choose this design"}</button>}
         {canShare && <button className="btn" onClick={() => give("share")}>Send this picture</button>}
         <button className="btn" onClick={() => give("save")}>Save this picture</button>
         <span role="status" className="text-sm text-soft">{note}</span>
       </div>
       {data.organizer && <p className="hint mt-2">A picture you send stays with whoever gets it, even if someone here deletes their photo later.</p>}
     </section>
+  );
+}
+
+/** What people said about what they have on in this picture, and a way out when somebody said no. */
+function Verdict({ data, look, suggest, cell, named, list, setLook }: {
+  data: BoardData; look: Look; suggest?: Mix | null; cell: (m: string, d: string) => Cell;
+  named: (id: string) => string; list: (words: string[]) => string; setLook: (id: string | "mix") => void;
+}) {
+  const who = (ids: string[]) => list(data.members.filter((m) => ids.includes(m.id)).map((m) => m.name));
+  if (look.kind === "mix") {
+    const { designs, against, unasked, wear } = look.mix;
+    const parts = designs.map((d) => `${Object.values(wear).filter((x) => x === d).length} in the ${named(d).toLowerCase()}`);
+    return (
+      <div className="mt-3 max-w-prose rounded-md bg-cloth px-4 py-3">
+        <p className="font-medium">{list(parts)}.</p>
+        <p>
+          {against.length > 0 ? <span className="text-rust">{who(against)} said no to what they have on. </span>
+            : unasked.length === 0 ? "Everyone said yes to what they have on. "
+            : Object.keys(wear).length > unasked.length ? "Nobody said no to what they have on. " : ""}
+          {unasked.length > 0 && `${who(unasked)} ${unasked.length === 1 ? "hasn't" : "haven't"} said yet.`}
+        </p>
+        <p className="hint mt-1">Tap someone in the picture to change what they wear. It uses previews you already have, so it costs nothing.</p>
+      </div>
+    );
+  }
+  const no = data.members.filter((m) => cell(m.id, look.design.id).says?.verdict === "no").map((m) => m.id);
+  if (no.length === 0) return null;
+  const better = suggest && suggest.against.length < no.length ? suggest : null;
+  return (
+    <div className="mt-3 max-w-prose rounded-md bg-rust/10 px-4 py-3">
+      <p><strong className="font-semibold text-rust">{who(no)} told you they wouldn't wear this.</strong>{!better && " There's no preview they said yes to, so try another design or talk to them."}</p>
+      {better && (
+        <button className="btn mt-2" onClick={() => setLook(better.designs.length > 1 ? "mix" : better.designs[0]!)}>
+          {better.against.length > 0 ? "Show the mix with the fewest noes" : better.designs.length > 1 ? "Show a mix nobody said no to" : `Show the ${named(better.designs[0]!).toLowerCase()}: nobody said no to it`}
+        </button>
+      )}
+    </div>
   );
 }

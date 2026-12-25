@@ -17,6 +17,7 @@ export async function erasePhotoAndRenders(t: Tx, memberId: string): Promise<str
     // Once a start was sent, Clothsy will most likely charge for it, so count it as spent.
     if (r.source === "api") await settle(t, r.group_id, r.id, r.started ? "spend" : "refund");
   }
+  await t`delete from decision_wear where member_id = ${memberId}`;
   await t`delete from reaction where member_id = ${memberId}`;
   await t`delete from render where member_id = ${memberId}`;
   const photos = await t<{ storage_key: string }[]>`delete from photo where member_id = ${memberId} returning storage_key`;

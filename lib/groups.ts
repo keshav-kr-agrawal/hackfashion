@@ -250,7 +250,9 @@ export interface OwnPreview { designId: string; design: string; renderId: string
 export async function ownPreviews(invite: Invite): Promise<OwnPreview[]> {
   return db()<OwnPreview[]>`
     select distinct on (gd.position, d.id) d.id as "designId", d.name as design, r.id as "renderId", x.verdict, x.note,
-      (g.status in ('decided','ordered') and d.id = (select design_id from decision where group_id = g.id order by decided_at desc limit 1)) as chosen
+      (g.status in ('decided','ordered') and d.id = (
+        select coalesce(w.design_id, x.design_id) from decision x left join decision_wear w on w.decision_id = x.id and w.member_id = r.member_id
+        where x.group_id = g.id order by x.decided_at desc limit 1)) as chosen
     from render r join design d on d.id = r.design_id join "group" g on g.id = r.group_id
     join group_design gd on gd.group_id = g.id and gd.design_id = d.id and not gd.ruled_out
     left join reaction x on x.member_id = r.member_id and x.design_id = d.id

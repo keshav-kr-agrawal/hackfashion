@@ -13,10 +13,12 @@
 | `lib/clothsy.ts` | The only door to the API: rate limits, the spending switch, the `api_call` log |
 | `lib/ledger.ts` | Reserve, spend, refund |
 | `lib/cutout.ts`, `components/together.tsx` | The group picture: cutting people out, standing them together |
+| `lib/mix.ts` | The fewest designs that nobody said no to |
+| `lib/colour.ts` | Notices a preview that lost the garment's colour |
 | `lib/groups.ts`, `lib/consent.ts` | Roster, links, consent, photos, deletion |
 | `db/migrations/` | The schema and the rules it enforces |
 | `app/`, `components/` | The screens |
-| `tests/` | Engine, privacy and group picture tests, with the mock API |
+| `tests/` | Engine, privacy, group picture and mix tests, with the mock API |
 
 The rest of this file is the original build brief.
 

@@ -45,10 +45,21 @@ Those were portrait photos and paintings, so check it again on real try-ons.
 **A wearer's yes or no is private.** Only the organizer sees it, and the member page says so. It never
 reaches the shared board. The organizer is warned before choosing something a person said no to.
 
+**A group doesn't have to wear one design.** When someone said no, the app looks for the fewest designs
+that nobody said no to, then for the biggest group in one of them. People who haven't answered count as
+fine with it, and the organizer is told who they are. A mix can hint to the others that someone
+objected, so it's never chosen automatically and the shared board doesn't say why it was made.
+
+**The colour check only says "look again".** The API gives no score, and a wrong picture comes back as a
+success. The server measures how much of the person is in the garment's own colours and flags under 5%.
+On catalogue garments pasted onto two figures, the right garment never scored under 16% (48 tries) and
+31 of 112 wrong ones were caught. It can't judge shape, and it says nothing when the garment can't be
+told from its background (two of the ten in the catalogue). Check the limit again on real try-ons.
+
 **Ruling a design out keeps what was made** and refunds what is still queued.
 
 **A saved picture can't be deleted.** The consent text, the privacy page and the organizer's screen say so.
 
-**Added to the data model:** `reaction`, `cutout_state` and `cutout_key` on `render`, `ruled_out` on
+**Added to the data model:** `reaction`, `decision_wear`, `colour_match` on `render`, `cutout_state` and `cutout_key` on `render`, `ruled_out` on
 `group_design`, `session`, `group_design`, `consent_text`, `engine_state`, password and
 operator columns on `organizer`, an `expired` render status, and `source`/`replay_of` on `render`.

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelAction, decideAction, enqueueAction, raiseBudgetAction, reopenAction, replayAction, retryAction, ruleOutAction } from "@/app/actions";
 import type { BoardData, Cell } from "@/lib/board";
-import { canStand, Together } from "./together";
+import { describe, fairestMix, type Feeling, type Mix } from "@/lib/mix";
+import { canStand, type Look, Together } from "./together";
 import { ErrorNote, useRun } from "./ui";
 
 type Design = BoardData["designs"][number];
@@ -19,7 +20,8 @@ export function Board({ groupId, initial, feed, token }: {
   const [data, setData] = useState(initial);
   const [offline, setOffline] = useState(false);
   const [view, setView] = useState<string | null>(null); // a design id: everyone side by side in it
-  const [picked, setPicked] = useState<string | null>(null); // the design worn in the group picture
+  const [picked, setPicked] = useState<string | null>(null); // a design, or "mix": what the group picture shows
+  const [swapped, setSwapped] = useState<Record<string, string>>({}); // her own changes to the suggested mix
   const [open, setOpen] = useState<{ member: string; design: string } | null>(null);
   useEffect(() => setData(initial), [initial]);
 
@@ -51,7 +53,23 @@ export function Board({ groupId, initial, feed, token }: {
   // The picture opens on the chosen design, or on whichever has the most people in it.
   const standing = (d: Design) => (d.ruledOut ? 0 : data.members.filter((m) => canStand(cell(m.id, d.id))).length);
   const best = data.designs.reduce<Design | undefined>((a, d) => (standing(d) > (a ? standing(a) : 0) ? d : a), undefined);
+  const usable = data.designs.filter((d) => !d.ruledOut);
+  const feel = (m: string, d: string): Feeling | null => { const c = cell(m, d); return c.status === "done" ? (c.says?.verdict ?? "unasked") : null; };
+  const people = data.members.map((m) => m.id);
+  const suggest = org && !data.chosenDesignId ? fairestMix(people, usable.map((d) => d.id), feel) : null;
+  const settled = Object.keys(data.chosenWear).length > 0
+    ? describe(Object.fromEntries(people.filter((m) => cell(m, data.chosenWear[m] ?? data.chosenDesignId!).status === "done").map((m) => [m, data.chosenWear[m] ?? data.chosenDesignId!])), feel) : null;
+  // A change of hers holds only while that preview still exists.
+  const kept = Object.fromEntries(Object.entries(swapped).filter(([m, d]) => usable.some((x) => x.id === d) && feel(m, d)));
+  const mix: Mix | null = settled ?? (suggest && describe({ ...suggest.wear, ...kept }, feel));
   const worn = [picked, data.chosenDesignId].map((id) => data.designs.find((d) => d.id === id)).find((d) => d && standing(d) > 1) ?? (best && standing(best) > 1 ? best : undefined);
+  const showMix = mix && worn && usable.length > 1 && (picked === "mix" || (!picked && settled));
+  const look: Look | null = showMix ? { kind: "mix", mix } : worn ? { kind: "one", design: worn } : null;
+  const swap = (m: string) => {
+    const can = usable.filter((d) => feel(m, d.id)).map((d) => d.id);
+    const next = can[(can.indexOf(mix!.wear[m]!) + 1) % can.length];
+    if (next) setSwapped({ ...kept, [m]: next });
+  };
   const lineUp = (id: string) => {
     if (!worn) return setView(id);
     setPicked(id);
@@ -62,6 +80,11 @@ export function Board({ groupId, initial, feed, token }: {
     const against = data.members.filter((m) => cell(m.id, d.id).says?.verdict === "no").map((m) => m.name);
     if (against.length && !window.confirm(`${against.join(" and ")} told you privately they wouldn't wear this. Choose it anyway?`)) return;
     deciding.run(() => decideAction(groupId, d.id), refresh);
+  };
+  const chooseMix = (m: Mix) => {
+    const names = data.members.filter((x) => m.against.includes(x.id)).map((x) => x.name);
+    if (names.length && !window.confirm(`${names.join(" and ")} told you privately they wouldn't wear this. Choose it anyway?`)) return;
+    deciding.run(() => decideAction(groupId, m.designs[0]!, m.wear), () => { setPicked(null); void refresh(); });
   };
   const anyReplay = Object.values(data.cells).some((c) => c.replayOf);
 
@@ -94,18 +117,20 @@ export function Board({ groupId, initial, feed, token }: {
         <LineUp {...{ data, design: lined, cell, img, setView }} onOpen={(m) => setOpen({ member: m, design: lined.id })} />
       ) : (
         <>
-        {worn && (
-          <Together {...{ data, cell, cutSrc }} design={worn} setDesign={setPicked} onOpen={(m) => setOpen({ member: m, design: worn.id })}
-            choose={org && choose} choosing={deciding.pending} />
+        {look && (
+          <Together {...{ data, cell, cutSrc, look, suggest }} setLook={setPicked}
+            onOpen={(m) => setOpen({ member: m, design: look.kind === "one" ? look.design.id : (look.mix.wear[m] ?? look.mix.designs[0]!) })}
+            onSwap={org && !data.chosenDesignId && usable.length > 1 ? swap : undefined}
+            choose={org && (() => (look.kind === "mix" ? chooseMix(look.mix) : choose(look.design)))} choosing={deciding.pending} />
         )}
-        {worn && <h2 className="mb-4">One by one</h2>}
+        {look && <h2 className="mb-4">One by one</h2>}
         <ErrorNote>{deciding.error}</ErrorNote>
         <Grid {...{ data, cell, img, garment, groupId, refresh, lineUp, choose, standing }} onOpen={(m, d) => setOpen({ member: m, design: d })} />
         </>
       )}
 
       {open && (
-        <Viewer data={data} cell={cell} img={img} at={open} move={setOpen} close={() => setOpen(null)} />
+        <Viewer data={data} cell={cell} img={img} garment={garment} at={open} move={setOpen} close={() => setOpen(null)} />
       )}
     </div>
   );
@@ -261,7 +286,9 @@ function Grid({ data, cell, img, garment, groupId, refresh, lineUp, choose, stan
   const { pending, error, run } = useRun();
   const org = Boolean(data.organizer);
   const cols = { gridTemplateColumns: `repeat(${data.designs.length}, minmax(0, 1fr))` };
-  const dim = (d: Design) => ((data.chosenDesignId ? data.chosenDesignId !== d.id : d.ruledOut) ? "opacity-30 transition-opacity" : "transition-opacity");
+  const mixed = Object.keys(data.chosenWear).length > 0;
+  const has = (m: string, d: string) => (data.chosenWear[m] ?? data.chosenDesignId) === d;
+  const dim = (d: Design, m?: string) => ((data.chosenDesignId ? !(m ? has(m, d.id) : data.members.some((x) => has(x.id, d.id))) : d.ruledOut) ? "opacity-30 transition-opacity" : "transition-opacity");
   const said = (d: Design, v: "yes" | "no") => data.members.filter((m) => cell(m.id, d.id).says?.verdict === v).length;
   const doneIn = (d: Design) => data.members.filter((m) => cell(m.id, d.id).status === "done").length;
 
@@ -278,8 +305,8 @@ function Grid({ data, cell, img, garment, groupId, refresh, lineUp, choose, stan
             {d.ruledOut && <p className="text-xs text-soft sm:text-sm">Ruled out</p>}
             {said(d, "yes") + said(d, "no") > 0 && <p className="text-xs sm:text-sm">{said(d, "yes") > 0 && `${said(d, "yes")} would wear it`}{said(d, "yes") > 0 && said(d, "no") > 0 && ", "}{said(d, "no") > 0 && <strong className="font-semibold text-rust">{said(d, "no")} wouldn't{said(d, "yes") === 0 && " wear it"}</strong>}</p>}
             <div className="mt-auto pt-2">
-              {data.chosenDesignId === d.id ? (
-                <p className="flex min-h-9 items-center text-sm font-semibold text-bottle">Chosen</p>
+              {data.chosenDesignId && data.members.some((m) => has(m.id, d.id)) ? (
+                <p className="flex min-h-9 items-center text-sm font-semibold text-bottle">Chosen{mixed && ` for ${data.members.filter((m) => has(m.id, d.id)).length}`}</p>
               ) : doneIn(d) > 0 && !d.ruledOut && (standing(d) > 1 || data.designs.every((x) => standing(x) < 2)) && (
                 <button className="btn btn-small w-full px-1" onClick={() => lineUp(d.id)}>
                   <span className="sm:hidden">Together</span><span className="hidden sm:inline">See them together</span>
@@ -303,7 +330,7 @@ function Grid({ data, cell, img, garment, groupId, refresh, lineUp, choose, stan
             </div>
             <div className="grid flex-1 gap-2 sm:gap-4" style={cols}>
               {data.designs.map((d) => (
-                <div key={d.id} className={`min-w-0 ${dim(d)}`}>
+                <div key={d.id} className={`min-w-0 ${dim(d, m.id)}`}>
                   <CellBox cell={cell(m.id, d.id)} person={m} design={d} src={img(cell(m.id, d.id), 480)} onOpen={() => onOpen(m.id, d.id)}
                     retry={org && !data.chosenDesignId && !d.ruledOut ? (id) => run(() => retryAction(groupId, id), refresh) : undefined} busy={pending} />
                 </div>
@@ -351,6 +378,7 @@ function CellBox({ cell, person, design, src, onOpen, retry, busy }: {
           <img key={cell.renderId} src={src} alt={altText(person, design)} className="land size-full object-cover object-top" />
         </button>
         <figcaption className="mt-0.5 text-[0.7rem] leading-tight text-soft sm:text-xs">{LABEL}</figcaption>
+        {cell.looksOff && <p className="mt-1 text-xs leading-snug sm:text-sm">The colour looks off. Compare it with the garment.</p>}
         {cell.says && (
           <p className={`mt-1 break-words text-xs leading-snug sm:text-sm ${cell.says.verdict === "no" ? "font-medium text-rust" : "text-bottle"}`}>
             {cell.says.verdict === "no" ? "Wouldn't wear it" : "Would wear it"}{cell.says.note && <span className="block font-normal text-ink">“{cell.says.note}”</span>}
@@ -420,7 +448,8 @@ function LineUp({ data, design, cell, img, setView, onOpen }: {
 
 // --- one preview, full size -----------------------------------------------------------------
 
-function Viewer({ data, cell, img, at, move, close }: {
+function Viewer({ data, cell, img, garment, at, move, close }: {
+  garment: (d: Design) => string;
   data: BoardData; cell: (m: string, d: string) => Cell; img: (c: Cell, w?: 960) => string;
   at: { member: string; design: string }; move: (to: { member: string; design: string }) => void; close: () => void;
 }) {
@@ -450,7 +479,11 @@ function Viewer({ data, cell, img, at, move, close }: {
         </div>
         <button className="btn btn-small" onClick={() => ref.current?.close()}>Close</button>
       </div>
-      <img src={img(c, 960)} alt={altText(person, design)} className="stage max-h-[62dvh] w-full object-contain" />
+      <div className="stage relative">
+        <img src={img(c, 960)} alt={altText(person, design)} className="max-h-[62dvh] w-full object-contain" />
+        <img src={garment(design)} alt={`The real ${design.name}, to compare`} className="absolute bottom-2 right-2 w-[22%] border-2 border-white" />
+      </div>
+      {c.looksOff && <p className="bg-marigold/15 px-4 py-2">Very little of the garment's own colour is in this preview. The try-on may have gone wrong.</p>}
       <div className="px-4 pb-4 pt-2">
         <p className="text-sm text-soft">
           {LABEL}. It shows drape and colour, not how a size fits.
