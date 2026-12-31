@@ -1,0 +1,52 @@
+{
+  "_note": "Written by scripts/verify-claims.ts. A claim is true only if measured. Do not edit by hand.",
+  "scanNotUploaded": true,
+  "zeroRequests55": true,
+  "staysInTab": true,
+  "offline": true,
+  "noImagesInResults": true,
+  "exportNeedsApproval": true,
+  "evidence": {
+    "measuredAt": "2026-12-31T15:32:27.301Z",
+    "app": "https://faradex-tawny.vercel.app/?backend=webgl2",
+    "sample": "UPENN-GBM-00001_11_T1GD.nii.gz",
+    "method": "Measured in Chrome with the bundled sample scan.",
+    "toolCalls": 55,
+    "requestsDuringCalls": 0,
+    "seconds": 12.9,
+    "requestsWhileOpeningLocalFile": 0,
+    "requestsOnLoad": [
+      "GET https://faradex-tawny.vercel.app/?backend=webgl2",
+      "GET https://faradex-tawny.vercel.app/assets/index-BMYE8IiR.js",
+      "GET https://faradex-tawny.vercel.app/assets/index-wiSIJqTu.css",
+      "GET https://faradex-tawny.vercel.app/assets/ibm-plex-mono-700-7sUh57Bg.woff2",
+      "GET https://faradex-tawny.vercel.app/assets/ibm-plex-mono-400-DMJ8VG8y.woff2",
+      "GET https://faradex-tawny.vercel.app/assets/ibm-plex-sans-latin-IvpUvPa2.woff2",
+      "GET https://faradex-tawny.vercel.app/assets/ibm-plex-mono-600-DSY6xOcd.woff2",
+      "GET https://faradex-tawny.vercel.app/assets/ibm-plex-mono-500-BgSNZQsw.woff2",
+      "GET https://faradex-tawny.vercel.app/favicon.svg",
+      "GET https://faradex-tawny.vercel.app/samples/UPENN-GBM-00001_11_T1GD.nii.gz"
+    ],
+    "uploadRequests": [],
+    "otherHosts": [],
+    "responseBytes": {
+      "median": 553,
+      "byTool": {
+        "describe_study": 553,
+        "find_regions": 1144,
+        "focus_region": 279,
+        "set_view": 98,
+        "export_findings": 870
+      }
+    },
+    "exportGate": {
+      "heldWhilePending": true,
+      "declinedResult": "{\"content\":[{\"type\":\"text\",\"text\":\"User declined\"}],\"isError\":true}",
+      "declinedHasRegions": false,
+      "downloadsAfterDecline": 0
+    },
+    "downloads": 0,
+    "offlineCalls": 10,
+    "failed": []
+  }
+}

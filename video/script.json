@@ -1,0 +1,326 @@
+{
+ "fps": 30,
+ "width": 1920,
+ "height": 1080,
+ "duration": 165,
+ "counter": [
+  4.2,
+  5.283,
+  6.214,
+  7.015,
+  7.704,
+  8.296,
+  8.806,
+  9.244,
+  9.621,
+  9.945,
+  10.224,
+  10.464,
+  10.67,
+  10.847,
+  10.999
+ ],
+ "endCard": {
+  "name": "Faradex",
+  "url": "faradex-tawny.vercel.app",
+  "free": "Free for education and research",
+  "disclaimer": "Research tool, not a medical device. Not for diagnosis.",
+  "team": "Team VKarmas, BIT Bengaluru",
+  "credit": "Sample scan: UPENN-GBM (TCIA, DOI 10.7937/TCIA.709X-DN49), CC BY 4.0"
+ },
+ "rows": [
+  {
+   "id": "s01",
+   "start": 0,
+   "end": 4,
+   "scene": "S01",
+   "vo": null,
+   "voAt": null,
+   "text": [],
+   "media": null,
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s02",
+   "start": 4,
+   "end": 14,
+   "scene": "S01",
+   "vo": "Fifteen doctor visits.",
+   "voAt": 11.3,
+   "text": [
+    "Dramatised"
+   ],
+   "media": "footage/film_chair.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s03",
+   "start": 14,
+   "end": 18,
+   "scene": "S01",
+   "vo": "Two MRI scans.",
+   "voAt": 15.7,
+   "text": [],
+   "media": "footage/film_window.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s04",
+   "start": 18,
+   "end": 27,
+   "scene": "S02",
+   "vo": "Hundreds of pictures. And the answer still came late.",
+   "voAt": 19.6,
+   "text": [],
+   "media": "footage/scroll.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s05",
+   "start": 27,
+   "end": 30.8,
+   "scene": "S02",
+   "vo": "The scan existed.",
+   "voAt": 27.9,
+   "text": [],
+   "media": "footage/bus.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s06",
+   "start": 30.8,
+   "end": 35,
+   "scene": "S02",
+   "vo": "The clarity didn't.",
+   "voAt": 30.9,
+   "text": [],
+   "media": null,
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s07",
+   "start": 35,
+   "end": 39,
+   "scene": "S03",
+   "vo": "Reading it takes time.",
+   "voAt": 35.7,
+   "text": [
+    "READ"
+   ],
+   "media": "footage/scroll.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s08",
+   "start": 39,
+   "end": 43,
+   "scene": "S03",
+   "vo": "Running the software takes a setup.",
+   "voAt": 39.6,
+   "text": [
+    "RUN"
+   ],
+   "media": "footage/old_pc.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s09",
+   "start": 43,
+   "end": 48,
+   "scene": "S03",
+   "vo": "And sharing it can mean sending it away.",
+   "voAt": 43.7,
+   "text": [
+    "SEND"
+   ],
+   "media": "footage/upload.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s10",
+   "start": 48,
+   "end": 58,
+   "scene": "S04",
+   "vo": "Faradex is a brain scan viewer that runs in your browser.",
+   "voAt": 50.6,
+   "text": [
+    "Faradex"
+   ],
+   "media": "footage/laptop.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s11",
+   "start": 58,
+   "end": 70,
+   "scene": "S05",
+   "vo": "Nothing to install. The scan is opened on your own laptop, not uploaded.",
+   "voAt": 59.2,
+   "text": [
+    "Zero install",
+    "Zero upload"
+   ],
+   "media": "capture/load",
+   "claim": "scanNotUploaded",
+   "fallback": {
+    "vo": "Nothing to install. It opens in the browser you already have.",
+    "text": [
+     "Zero install"
+    ],
+    "claim": null
+   }
+  },
+  {
+   "id": "s12",
+   "start": 70,
+   "end": 84,
+   "scene": "S05",
+   "vo": "Axial, coronal, sagittal and 3D, linked by one crosshair.",
+   "voAt": 71.0,
+   "text": [
+    "One crosshair, every view"
+   ],
+   "media": "capture/crosshair",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s13",
+   "start": 84,
+   "end": 94,
+   "scene": "S06",
+   "vo": "An AI assistant can help, through five tools. It can ask what the study is.",
+   "voAt": 84.6,
+   "text": [
+    "Describe"
+   ],
+   "media": "capture/describe_study",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s14",
+   "start": 94,
+   "end": 106,
+   "scene": "S06",
+   "vo": "It can ask for bright regions, and their size.",
+   "voAt": 95.0,
+   "text": [
+    "Find and measure"
+   ],
+   "media": "capture/find_regions",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s15",
+   "start": 106,
+   "end": 118,
+   "scene": "S06",
+   "vo": "It can take you there, and change the view.",
+   "voAt": 107.0,
+   "text": [
+    "Focus",
+    "View"
+   ],
+   "media": "capture/focus_region",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s16",
+   "start": 118,
+   "end": 126,
+   "scene": "S06",
+   "vo": "Through these tools, the AI gets measurements. Never images.",
+   "voAt": 118.8,
+   "text": [
+    "Measurements, not images"
+   ],
+   "media": "capture/set_view",
+   "claim": "noImagesInResults",
+   "fallback": {
+    "vo": "Through these tools, the AI works with measurements.",
+    "text": [
+     "Measurements"
+    ],
+    "claim": null
+   }
+  },
+  {
+   "id": "s17",
+   "start": 126,
+   "end": 138,
+   "scene": "S07",
+   "vo": "And nothing is exported until a person approves it.",
+   "voAt": 127.0,
+   "text": [
+    "You approve"
+   ],
+   "media": "footage/approve.mp4",
+   "claim": "exportNeedsApproval",
+   "fallback": {
+    "vo": "And you decide what gets exported.",
+    "text": [
+     "You decide"
+    ],
+    "claim": null
+   }
+  },
+  {
+   "id": "s18",
+   "start": 138,
+   "end": 150,
+   "scene": "S08",
+   "vo": "After loading, Faradex made zero network requests across fifty-five AI tool calls.",
+   "voAt": 139.2,
+   "text": [
+    "0 network requests",
+    "55 tool calls"
+   ],
+   "media": null,
+   "claim": "zeroRequests55",
+   "fallback": {
+    "vo": "Your scan stays in the browser tab while you work.",
+    "text": [
+     "Stays in your tab"
+    ],
+    "claim": "staysInTab"
+   }
+  },
+  {
+   "id": "s19",
+   "start": 150,
+   "end": 160,
+   "scene": "S09",
+   "vo": "Faradex does not diagnose. It is a research tool, made to help people see.",
+   "voAt": 151.2,
+   "text": [],
+   "media": "footage/together.mp4",
+   "claim": null,
+   "fallback": null
+  },
+  {
+   "id": "s20",
+   "start": 160,
+   "end": 165,
+   "scene": "S09",
+   "vo": "Faradex.",
+   "voAt": 160.8,
+   "text": [],
+   "media": null,
+   "claim": null,
+   "fallback": null
+  }
+ ]
+}
