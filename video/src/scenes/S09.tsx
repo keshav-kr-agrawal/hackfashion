@@ -17,7 +17,7 @@ export const S09: React.FC = () => {
   const o = mix(t, 160, 160.35, 0, 1), o2 = mix(t, 160.25, 160.6, 0, 1);
   return <AbsoluteFill style={{ background: C.white, color: C.text, fontFamily: SANS }}>
     <div style={{ position: "absolute", left: 200, top: 210, opacity: o }}><div style={{ fontSize: 190, fontWeight: 700, letterSpacing: -7, lineHeight: 1 }}>{E.name}</div>
-      <div style={{ marginTop: 26, fontSize: 50, fontWeight: 500, color: C.accent }}>{E.url}</div><div style={{ marginTop: 10, fontSize: 38, color: C.mute }}>{E.free}</div></div>
+      {E.url && <div style={{ marginTop: 26, fontSize: 50, fontWeight: 500, color: C.accent }}>{E.url}</div>}<div style={{ marginTop: E.url ? 10 : 30, fontSize: E.url ? 38 : 50, fontWeight: E.url ? 400 : 500, color: E.url ? C.mute : C.accent }}>{E.free}</div></div>
     <div style={{ position: "absolute", left: 200, right: 200, top: 636, opacity: o2, borderTop: `2px solid ${C.line}`, paddingTop: 34 }}>
       <div style={{ fontSize: 40, fontWeight: 600 }}>{E.disclaimer}</div><div style={{ marginTop: 20, fontSize: 30, color: "#475569" }}>{E.credit}</div><div style={{ marginTop: 10, fontSize: 30, color: "#475569" }}>{E.team}</div></div>
   </AbsoluteFill>;

@@ -20,7 +20,7 @@ const box = async (p: Page, name: string | RegExp) => { const b = (await p.getBy
 // the 3D view is ray-cast in software here, so its clips use a lower pixel ratio (they are never zoomed)
 const run = async (fn: (p: Page) => Promise<void>, dpr = 2) => {
   const b = await launch(), p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dpr })).newPage();
-  try { await open(p); await fn(p); } finally { await b.close(); }
+  try { await open(p, true); await fn(p); } finally { await b.close(); }
 };
 const drag = async (p: Page, c: ReturnType<typeof rec>, pts: [number, number][], frames: number) => {
   const at = (u: number): [number, number] => { const s = smooth(u) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(s)), k = s - i;

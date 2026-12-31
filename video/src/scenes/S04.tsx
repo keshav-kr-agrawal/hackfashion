@@ -15,6 +15,6 @@ export const S04: React.FC = () => {
     {t > 52 && (real
       ? <AbsoluteFill style={{ opacity: mix(t, 52, 52.4, 0, 1) }}><Footage name="laptop" /></AbsoluteFill>
       : <div style={{ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", transform: `translate(${cx - 750 * s}px,${cy - 388 * s}px) scale(${s})`, opacity: mix(t, 52, 52.4, 0, 1) }}><Laptop open={mix(t, 52.1, 53.6, 0, 1)}><ClipFrame name="load" frame={0} /></Laptop></div>)}
-    <div style={{ position: "absolute", left: 0, right: 0, top: 410, textAlign: "center", font: `700 230px/1 ${SANS}`, letterSpacing: -9, color: C.text, opacity: word, transform: `scale(${mix(t, 48, 52.4, 1, 1.05, (x) => x)})` }}>Faradex</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 410, textAlign: "center", font: `700 230px/1 ${SANS}`, letterSpacing: -9, color: C.text, opacity: word, transform: `scale(${mix(t, 48, 52.4, 1, 1.05, (x) => x)})` }}>FastMRI</div>
   </AbsoluteFill>;
 };

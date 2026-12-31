@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, random, useCurrentFrame } from "remotion";
+import { AbsoluteFill, random } from "remotion";
+import { useCurrentFrame } from "../lib/clock";
 import { Film, Footage, Grade } from "../components/Real";
 import { has } from "../lib/media";
 import { counter } from "../lib/script";

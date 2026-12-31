@@ -7,7 +7,13 @@ export const launch = () => chromium.launch({
   executablePath: process.env.CHROME ?? "/opt/pw-browsers/chromium",
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-features=WebMCPTesting,WebMCP"],
 });
-export const open = async (p: Page) => { await p.goto(URL_, { waitUntil: "networkidle" }); await p.waitForTimeout(800); };
+/** Product name shown in the video. The recording swaps the name in the app's own text; nothing is painted over. */
+export const NAME = "FastMRI";
+const rename = (name: string) => {
+  const fix = (n: Node) => { if (n.nodeType === 3) { const v = n.nodeValue ?? ""; if (/farada?ex/i.test(v)) n.nodeValue = v.replace(/farada?ex/gi, name); } else n.childNodes.forEach(fix); };
+  new MutationObserver((ms) => ms.forEach((m) => { fix(m.target); m.addedNodes.forEach(fix); })).observe(document, { childList: true, subtree: true, characterData: true });
+};
+export const open = async (p: Page, named = false) => { if (named) await p.addInitScript(rename, NAME);  await p.goto(URL_, { waitUntil: "networkidle" }); await p.waitForTimeout(800); };
 export const loadSample = async (p: Page) => { await p.getByRole("button", { name: "Load sample study" }).click(); await p.getByRole("button", { name: "MPR" }).waitFor({ timeout: 20000 }); await p.waitForTimeout(700); };
 /** Runs a WebMCP tool exactly as a browser agent would. */
 export const call = (p: Page, name: string, args: object = {}): Promise<string> =>

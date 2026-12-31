@@ -1,17 +1,18 @@
 """Builds the whole soundtrack from code (no third-party audio) and mixes the voice in.
-Room tone and fan -> silence -> low pulse -> soft piano and pad, music ducked 12 dB under voice."""
+Mostly voice and real-world sound. The only music is a faint pad under the product half, ducked 12 dB under voice."""
 import json, os, subprocess, sys
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SR = 48000
 S = json.load(open(f"{ROOT}/script.json"))
-N = SR * S["duration"]; rng = np.random.default_rng(7)
+PX, PY = zip(*S["pace"]); w = lambda s: float(np.interp(s, PX, PY))  # storyboard time to video time
+N = int(SR * PY[-1]); rng = np.random.default_rng(7)
 t = np.arange(N) / SR
 # claim-resolved rows, from the same code the video uses
 rows = json.loads(subprocess.check_output(["bun", "-e", 'import {rows,voFile} from "./src/lib/script.ts"; console.log(JSON.stringify(rows.map(r=>({...r,file:voFile(r)}))))'], cwd=ROOT))
 def filt(x, kind, fc, o=2): return sosfilt(butter(o, fc, kind, fs=SR, output="sos"), x, axis=0)
-def env(points): return np.interp(t, [p[0] for p in points], [p[1] for p in points])
+def env(points): return np.interp(t, [w(p[0]) for p in points], [p[1] for p in points])
 def add(buf, x, at, g=1.0, pan=0.0):
     i = int(at * SR); n = min(len(x), N - i)
     if n <= 0: return
@@ -35,32 +36,20 @@ def snap(seed):
     e = np.exp(-tt*48) + 0.5*np.exp(-np.abs(tt-.035)*170) + .25*np.exp(-np.abs(tt-.07)*120)
     body = filt(x, "bandpass", [240, 900]) * 1.3
     return (filt(x, "bandpass", [1500, 7800])*0.8 + body) * e
-for i, c in enumerate(S["counter"]): add(fx, snap(i), c, .30 + .012*i, float(rng.uniform(-.4,.4)))
+for i, c in enumerate(S["counter"]): add(fx, snap(i), w(c), .30 + .012*i, float(rng.uniform(-.4,.4)))
 sheet = filt(rng.standard_normal(int(1.6*SR)), "bandpass", [900, 5200]); st = np.arange(len(sheet))/SR
-add(fx, sheet*np.sin(np.pi*st/1.6)**2*(0.6+0.4*np.sin(2*np.pi*7*st)), 14.35, .035)
+add(fx, sheet*np.sin(np.pi*st/1.6)**2*(0.6+0.4*np.sin(2*np.pi*7*st)), w(14.35), .035)
 def tick():
     n = int(.03*SR); tt = np.arange(n)/SR; return filt(rng.standard_normal(n), "highpass", 1800)*np.exp(-tt*260)
-x = 18.3; gap = .16
-while x < 25.6: add(fx, tick(), x, .10); x += gap; gap = max(.045, gap*.965)
-for k in range(60): add(fx, tick(), 35.05 + k*.065, .06)
+x = w(18.3); gap = .16
+while x < w(24.6): add(fx, tick(), x, .10); x += gap; gap = max(.045, gap*.965)
+for k in range(int((w(39)-w(35))/.065)): add(fx, tick(), w(35) + .03 + k*.065, .06)
 
 # READ / RUN / SEND: low pulse with a dull hit on each cut
 def thump(f0, d, g=1.0):
     n = int(d*SR); tt = np.arange(n)/SR; return g*np.sin(2*np.pi*(f0*tt + 14*(1-np.exp(-tt*22))/22))*np.exp(-tt*(5.5/d))
-b = 35.0; step = 13/20
-for k in range(20): add(music, thump(46, .42), b + k*step, .32)
-for c in (35, 39, 43): add(fx, thump(38, 1.1), c, .55); add(fx, snap(int(c)), c, .16)
+for c in (35, 39, 43): add(fx, thump(38, .7), w(c), .26); add(fx, snap(int(c)), w(c), .16)
 
-# piano: struck partials with their own decay, then a room
-def piano(m, vel=1.0, d=5.0):
-    f0 = 440*2**((m-69)/12); n = int(d*SR); tt = np.arange(n)/SR; y = np.zeros(n)
-    for h in range(1, 9):
-        fh = f0*h*np.sqrt(1+.00035*h*h)
-        if fh > 9000: break
-        a = vel * np.exp(-.62*(h-1)) * (1 if h != 7 else .3)
-        y += a*np.sin(2*np.pi*fh*tt + h)*(.72*np.exp(-tt*(1.1+.55*h)) + .28*np.exp(-tt*(.35+.16*h)))
-    y *= np.minimum(1, tt/.006); k = int(.03*SR); y[:k] += filt(rng.standard_normal(k), "lowpass", 900)*.05*vel*np.linspace(1,0,k)
-    y[-SR//2:] *= np.linspace(1, 0, SR//2); return y
 def pad(notes, d):
     n = int(d*SR); tt = np.arange(n)/SR; y = np.zeros(n)
     for m in notes:
@@ -68,25 +57,16 @@ def pad(notes, d):
         for det in (-.0021, 0, .0018):
             for h, a in ((1,1),(2,.28),(3,.10)): y += a*np.sin(2*np.pi*f0*(1+det)*h*tt + rng.uniform(0,6.28))
     return y*np.clip(tt/2.4,0,1)*np.clip((d-tt)/2.6,0,1)/len(notes)
-P = [([50,57,64,66],[74,69,76]), ([47,54,62,66],[73,69,66]), ([43,50,59,66],[71,74,78]), ([45,52,59,64],[76,71,69])]
-bar = 6.0; k = 0; b = 48.6
-while b < 156:
-    ch, mel = P[k % 4]; lift = 1 if b < 84 else (1.05 if b < 138 else 1.12)
-    add(music, pad([c+12 for c in ch[:3]], bar+2.4), b-.3, .075*lift)
-    add(music, piano(ch[0], .8, 6), b, .17); add(music, piano(ch[1], .5), b+.04, .13)
-    for j, m in enumerate(mel):
-        if (k + j) % 5 == 4: continue
-        add(music, piano(m, .55), b + 1.5*(j+.5) + rng.uniform(-.012,.012), .13*lift, (-.25,.05,.28)[j])
-    b += bar; k += 1
-for j, m in enumerate((38,50,57,62,66,74)): add(music, piano(m, .7, 7), 158.6 + j*.09, .16)
-add(music, pad([62,66,69], 7.5), 157.4, .09)
+P = [[62,69,76], [59,66,74], [55,62,71], [57,64,73]]
+bar = 6.0; k = 0; b = w(48.4)
+while b < w(160): add(music, pad(P[k % 4], bar+2.4), b, .030); b += bar; k += 1
 ir_t = np.arange(int(2.6*SR))/SR
 ir = filt(rng.standard_normal((len(ir_t),2)), "lowpass", 4200)*np.exp(-ir_t*2.5)[:,None]; ir /= np.sqrt((ir**2).sum(0))
-wet = np.stack([fftconvolve(music[:,c], ir[:,c])[:N] for c in (0,1)], 1); g = env([(0,0),(47.9,0),(48.2,1),(165,1)])
+wet = np.stack([fftconvolve(music[:,c], ir[:,c])[:N] for c in (0,1)], 1); g = env([(0,0),(47.9,0),(48.4,1),(165,1)])
 music = music + wet*.42*g[:,None]
-music *= env([(0,1),(163.6,1),(165,0)])[:,None]
+music *= env([(0,1),(160,1),(164,0)])[:,None]
 def click(): n=int(.05*SR); tt=np.arange(n)/SR; return (filt(rng.standard_normal(n),"bandpass",[900,3800])*np.exp(-tt*190))
-for c in json.load(open(f"{ROOT}/src/clicks.json")) if os.path.exists(f"{ROOT}/src/clicks.json") else []: add(fx, click(), c, .22)
+for c in json.load(open(f"{ROOT}/src/clicks.json")) if os.path.exists(f"{ROOT}/src/clicks.json") else []: add(fx, click(), w(c), .22)
 
 # voice, then duck music 12 dB under it
 duck = np.zeros(N); missing = []

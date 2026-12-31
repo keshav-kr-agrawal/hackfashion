@@ -1,4 +1,4 @@
-# Faradex product video
+# FastMRI product video
 
 Real shots: put the nine files named in the brief into `public/footage/` (for example `film_chair.mp4`). Each one replaces its stand-in, label included.
 Real voice: put recordings into `public/vo/` as `s02.wav`, `s03.wav` ... (one per spoken row in `script.json`).

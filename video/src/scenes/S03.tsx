@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { AbsoluteFill } from "remotion";
+import { useCurrentFrame } from "../lib/clock";
 import { Footage, Grade } from "../components/Real";
 import { SliceMonitor } from "./S02";
 import { SANS } from "../theme";

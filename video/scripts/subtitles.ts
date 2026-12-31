@@ -1,4 +1,4 @@
-// faradex.srt and faradex.vtt from script.json, timed to the measured voice files.
+// fastmri.srt and fastmri.vtt from script.json, timed to the measured voice files.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +33,6 @@ for (const r of rows) {
   });
 }
 mkdirSync(join(root, "out"), { recursive: true });
-writeFileSync(join(root, "out/faradex.srt"), cues.map((c, i) => `${i + 1}\n${stamp(c.s, ",")} --> ${stamp(c.e, ",")}\n${c.t.join("\n")}\n`).join("\n"));
-writeFileSync(join(root, "out/faradex.vtt"), "WEBVTT\n\n" + cues.map((c) => `${stamp(c.s, ".")} --> ${stamp(c.e, ".")}\n${c.t.join("\n")}\n`).join("\n"));
+writeFileSync(join(root, "out/fastmri.srt"), cues.map((c, i) => `${i + 1}\n${stamp(c.s, ",")} --> ${stamp(c.e, ",")}\n${c.t.join("\n")}\n`).join("\n"));
+writeFileSync(join(root, "out/fastmri.vtt"), "WEBVTT\n\n" + cues.map((c) => `${stamp(c.s, ".")} --> ${stamp(c.e, ".")}\n${c.t.join("\n")}\n`).join("\n"));
 console.log(`${cues.length} cues`);

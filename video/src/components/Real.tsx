@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, OffthreadVideo, Img, random, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, OffthreadVideo, Img, random, staticFile } from "remotion";
+import { useCurrentFrame } from "../lib/clock";
 import { has, slices } from "../lib/media";
 import { MONO } from "../theme";
 

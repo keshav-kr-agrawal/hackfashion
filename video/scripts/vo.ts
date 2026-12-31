@@ -12,7 +12,7 @@ const spoken = rows.filter((r) => r.vo);
 const jobs = spoken.filter((r) => force || !existsSync(join(root, "public", voFile(r)))).map((r) => ({ text: r.vo, out: join(root, "public", voFile(r)) }));
 if (jobs.length) {
   mkdirSync(join(root, ".cache"), { recursive: true });
-  writeFileSync(join(root, ".cache/vo.json"), JSON.stringify({ voice, speed: 0.9, jobs }));
+  writeFileSync(join(root, ".cache/vo.json"), JSON.stringify({ voice, speed: 1.05, jobs }));
   const p = spawnSync(process.env.PYTHON ?? "python3", [join(root, "scripts/tts.py"), join(root, ".cache/vo.json")], { stdio: "inherit" });
   if (p.status) process.exit(p.status);
 }

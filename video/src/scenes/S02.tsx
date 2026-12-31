@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, Img, random, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, random } from "remotion";
+import { useCurrentFrame } from "../lib/clock";
 import { Footage, Grade } from "../components/Real";
 import { slices } from "../lib/media";
 import { mix } from "../theme";

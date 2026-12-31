@@ -21,8 +21,8 @@
   10.999
  ],
  "endCard": {
-  "name": "Faradex",
-  "url": "faradex-tawny.vercel.app",
+  "name": "FastMRI",
+  "url": "",
   "free": "Free for education and research",
   "disclaimer": "Research tool, not a medical device. Not for diagnosis.",
   "team": "Team VKarmas, BIT Bengaluru",
@@ -53,7 +53,8 @@
    ],
    "media": "footage/film_chair.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 4.0
   },
   {
    "id": "s03",
@@ -65,7 +66,8 @@
    "text": [],
    "media": "footage/film_window.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.8
   },
   {
    "id": "s04",
@@ -77,7 +79,8 @@
    "text": [],
    "media": "footage/scroll.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.4
   },
   {
    "id": "s05",
@@ -89,7 +92,8 @@
    "text": [],
    "media": "footage/bus.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.2
   },
   {
    "id": "s06",
@@ -101,7 +105,8 @@
    "text": [],
    "media": null,
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.45
   },
   {
    "id": "s07",
@@ -115,7 +120,8 @@
    ],
    "media": "footage/scroll.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.2
   },
   {
    "id": "s08",
@@ -129,7 +135,8 @@
    ],
    "media": "footage/old_pc.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.15
   },
   {
    "id": "s09",
@@ -143,21 +150,23 @@
    ],
    "media": "footage/upload.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.15
   },
   {
    "id": "s10",
    "start": 48,
    "end": 58,
    "scene": "S04",
-   "vo": "Faradex is a brain scan viewer that runs in your browser.",
+   "vo": "FastMRI is a brain scan viewer that runs in your browser.",
    "voAt": 50.6,
    "text": [
-    "Faradex"
+    "FastMRI"
    ],
    "media": "footage/laptop.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.5
   },
   {
    "id": "s11",
@@ -178,7 +187,8 @@
      "Zero install"
     ],
     "claim": null
-   }
+   },
+   "voAfter": 0.35
   },
   {
    "id": "s12",
@@ -192,7 +202,8 @@
    ],
    "media": "capture/crosshair",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.3
   },
   {
    "id": "s13",
@@ -206,7 +217,8 @@
    ],
    "media": "capture/describe_study",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.35
   },
   {
    "id": "s14",
@@ -220,7 +232,8 @@
    ],
    "media": "capture/find_regions",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.3
   },
   {
    "id": "s15",
@@ -235,7 +248,8 @@
    ],
    "media": "capture/focus_region",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.3
   },
   {
    "id": "s16",
@@ -255,7 +269,8 @@
      "Measurements"
     ],
     "claim": null
-   }
+   },
+   "voAfter": 0.3
   },
   {
    "id": "s17",
@@ -275,14 +290,15 @@
      "You decide"
     ],
     "claim": null
-   }
+   },
+   "voAfter": 0.5
   },
   {
    "id": "s18",
    "start": 138,
    "end": 150,
    "scene": "S08",
-   "vo": "After loading, Faradex made zero network requests across fifty-five AI tool calls.",
+   "vo": "After loading, FastMRI made zero network requests across fifty-five AI tool calls.",
    "voAt": 139.2,
    "text": [
     "0 network requests",
@@ -296,31 +312,224 @@
      "Stays in your tab"
     ],
     "claim": "staysInTab"
-   }
+   },
+   "voAfter": 0.35
   },
   {
    "id": "s19",
    "start": 150,
    "end": 160,
    "scene": "S09",
-   "vo": "Faradex does not diagnose. It is a research tool, made to help people see.",
+   "vo": "FastMRI does not diagnose. It is a research tool, made to help people see.",
    "voAt": 151.2,
    "text": [],
    "media": "footage/together.mp4",
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.35
   },
   {
    "id": "s20",
    "start": 160,
    "end": 165,
    "scene": "S09",
-   "vo": "Faradex.",
+   "vo": "FastMRI.",
    "voAt": 160.8,
    "text": [],
    "media": null,
    "claim": null,
-   "fallback": null
+   "fallback": null,
+   "voAfter": 0.45
   }
+ ],
+ "pace": [
+  [
+   0,
+   0
+  ],
+  [
+   4.2,
+   1.0
+  ],
+  [
+   11,
+   4.6
+  ],
+  [
+   14,
+   6.8
+  ],
+  [
+   18,
+   9.6
+  ],
+  [
+   24.6,
+   12.6
+  ],
+  [
+   27,
+   13.8
+  ],
+  [
+   30.6,
+   15.8
+  ],
+  [
+   35,
+   18.0
+  ],
+  [
+   39,
+   20.0
+  ],
+  [
+   43,
+   22.6
+  ],
+  [
+   48,
+   25.4
+  ],
+  [
+   52,
+   27.5
+  ],
+  [
+   55.4,
+   29.5
+  ],
+  [
+   58,
+   30.8
+  ],
+  [
+   60.6,
+   32.2
+  ],
+  [
+   62,
+   33.1
+  ],
+  [
+   64.8,
+   34.6
+  ],
+  [
+   68.4,
+   36.8
+  ],
+  [
+   70.4,
+   37.6
+  ],
+  [
+   78.7,
+   43.2
+  ],
+  [
+   84,
+   46.1
+  ],
+  [
+   86.2,
+   47.6
+  ],
+  [
+   88.2,
+   48.8
+  ],
+  [
+   92.4,
+   51.0
+  ],
+  [
+   94,
+   51.9
+  ],
+  [
+   96,
+   53.0
+  ],
+  [
+   99.4,
+   54.4
+  ],
+  [
+   104.2,
+   57.0
+  ],
+  [
+   106,
+   57.8
+  ],
+  [
+   107.6,
+   58.7
+  ],
+  [
+   111.6,
+   60.9
+  ],
+  [
+   112.6,
+   61.5
+  ],
+  [
+   118,
+   64.4
+  ],
+  [
+   126,
+   69.4
+  ],
+  [
+   126.8,
+   70.0
+  ],
+  [
+   128,
+   70.9
+  ],
+  [
+   131,
+   72.3
+  ],
+  [
+   134,
+   74.2
+  ],
+  [
+   138,
+   76.0
+  ],
+  [
+   139,
+   76.5
+  ],
+  [
+   142.6,
+   79.5
+  ],
+  [
+   144.8,
+   81.3
+  ],
+  [
+   150,
+   83.2
+  ],
+  [
+   160,
+   89.6
+  ],
+  [
+   160.6,
+   90.2
+  ],
+  [
+   165,
+   94.8
+  ]
  ]
 }

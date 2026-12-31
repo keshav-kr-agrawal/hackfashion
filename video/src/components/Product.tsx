@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, staticFile } from "remotion";
+import { useCurrentFrame } from "../lib/clock";
 import { clip } from "../lib/media";
 import { C, SANS, ease, inOut, mix } from "../theme";
 
