@@ -1,10 +1,12 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { AwsClient } from "aws4fetch";
+import { db } from "./db";
 
 /**
- * Private object storage. R2 when it is configured, a local folder otherwise. Objects are only
- * ever read by the server, which checks who is asking (app/api/img).
+ * Private object storage: R2 or a folder when one is configured, otherwise the database, so a small
+ * copy needs nothing but Postgres. Objects are only ever read by the server, which checks who is
+ * asking (app/api/img).
  */
 export interface Storage {
   put(key: string, bytes: Uint8Array, type: string): Promise<void>;
@@ -39,6 +41,22 @@ class DiskStorage implements Storage {
   }
 }
 
+class DbStorage implements Storage {
+  async put(key: string, bytes: Uint8Array) {
+    assertKey(key);
+    await db()`insert into stored_file (key, bytes) values (${key}, ${Buffer.from(bytes)}) on conflict (key) do update set bytes = excluded.bytes`;
+  }
+  async get(key: string) {
+    assertKey(key);
+    const [f] = await db()<{ bytes: Uint8Array }[]>`select bytes from stored_file where key = ${key}`;
+    return f ? new Uint8Array(f.bytes) : null;
+  }
+  async delete(key: string) {
+    assertKey(key);
+    await db()`delete from stored_file where key = ${key}`;
+  }
+}
+
 class R2Storage implements Storage {
   private client: AwsClient;
   private base: string;
@@ -70,31 +88,23 @@ class R2Storage implements Storage {
   }
 }
 
-/** The shipped garment images live in the repo, not in the bucket. */
-const CATALOGUE = "catalogue/";
-const catalogue = new DiskStorage(process.cwd());
+/** The shipped garments and the demo's pictures live in the repo, not in the bucket. */
+const shipped = (key: string) => /^(catalogue|demo)\//.test(key);
+const repo = new DiskStorage(process.cwd());
 
 let instance: Storage | undefined;
 function backend(): Storage {
   if (instance) return instance;
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, STORAGE_DIR, NODE_ENV } = process.env;
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, STORAGE_DIR } = process.env;
   if (R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET) {
     return (instance = new R2Storage(R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET));
   }
-  // A hosted disk is usually wiped on redeploy, which would leave a board of broken images.
-  if (NODE_ENV === "production" && !STORAGE_DIR) {
-    throw new Error("No storage configured. Set the R2_* variables, or STORAGE_DIR to a folder that survives a redeploy.");
-  }
-  return (instance = new DiskStorage(path.resolve(STORAGE_DIR || ".data/storage")));
+  // Never a folder by default: a hosted disk is usually wiped on redeploy, which would leave a board of broken images.
+  return (instance = STORAGE_DIR ? new DiskStorage(path.resolve(STORAGE_DIR)) : new DbStorage());
 }
 
 export const storage: Storage = {
   put: (k, b, t) => backend().put(k, b, t),
-  get: (k) => (k.startsWith(CATALOGUE) ? catalogue.get(k) : backend().get(k)),
-  delete: (k) => backend().delete(k),
+  get: (k) => (shipped(k) ? repo.get(k) : backend().get(k)),
+  delete: async (k) => { if (!shipped(k)) await backend().delete(k); },
 };
-
-/** Fails at boot instead of on the first upload. */
-export function assertStorageConfigured() {
-  backend();
-}

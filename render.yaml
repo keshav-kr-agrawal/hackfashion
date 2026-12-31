@@ -1,11 +1,22 @@
-# Render blueprint. The free plan sleeps, which stops the queue and looks like a broken
-# submission during judging. The starter plan stays awake but has 512 MB, and cutting people out for
-# the group picture needs more than that. To run on starter, set CUTOUTS to "off" and lose the picture.
+# Render blueprint. In Render: New > Blueprint > pick this repo. It asks for one thing, the Clothsy key.
+#
+# This starts on the free plan, which is enough for "Try the demo". Free services sleep after 15 minutes
+# without visitors and take about a minute to wake, so for judging move the web service up:
+#   starter   stays awake, 512 MB. Keep CUTOUTS "off": new groups get previews but no group picture.
+#   standard  2 GB. Set CUTOUTS to "on" and new groups get the picture too. The app reached 520 MB doing that.
+# The demo has its group picture on every plan, because its people are already cut out.
+#
+# The free database is deleted 30 days after it is made.
+databases:
+  - name: ek-jaisa-db
+    plan: free
+    databaseName: ekjaisa
+
 services:
   - type: web
     name: ek-jaisa
     runtime: node
-    plan: standard
+    plan: free
     numInstances: 1
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
@@ -13,18 +24,16 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: DATABASE_URL
+        fromDatabase: { name: ek-jaisa-db, property: connectionString }
       - key: APP_SECRET
         generateValue: true
       - key: CUTOUTS
-        value: "on"
+        value: "off"
+      # What is left on the Clothsy account. Raise it when you buy more.
       - key: CREDIT_BUDGET
-        value: "20"
-      - { key: DATABASE_URL, sync: false }
-      - { key: APP_BASE_URL, sync: false }
+        value: "6"
+      # Anyone with this code can open an account and spend those credits. Render makes one up: read it under Environment.
+      - key: SIGNUP_CODE
+        generateValue: true
       - { key: CLOTHSY_API_KEY, sync: false }
-      - { key: SIGNUP_CODE, sync: false }
-      - { key: EXAMPLE_BOARD_URL, sync: false }
-      - { key: R2_ACCOUNT_ID, sync: false }
-      - { key: R2_ACCESS_KEY_ID, sync: false }
-      - { key: R2_SECRET_ACCESS_KEY, sync: false }
-      - { key: R2_BUCKET, sync: false }

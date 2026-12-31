@@ -1,4 +1,5 @@
 import { db, type Tx } from "./db";
+import { purgeDemos } from "./demo";
 import { settle } from "./ledger";
 import { storage } from "./storage";
 
@@ -44,6 +45,7 @@ export async function purgeExpired() {
     if (r.cutout_key) await storage.delete(r.cutout_key);
     await db()`update render set status = 'expired', result_storage_key = null, cutout_key = null, cutout_state = null where id = ${r.id}`;
   }
+  await purgeDemos();
   await db()`delete from clothsy_image where expires_at < now()`;
   await db()`delete from session where expires_at < now()`;
   // Polls are most of the log and only matter while someone is debugging.

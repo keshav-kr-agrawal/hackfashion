@@ -2,14 +2,12 @@ import { publishConsentTexts } from "./consent";
 import { db } from "./db";
 import { Worker } from "./engine/worker";
 import { env } from "./env";
-import { assertStorageConfigured } from "./storage";
 
 const holder = globalThis as unknown as { __ejWorker?: Worker };
 
 export async function boot() {
   if (holder.__ejWorker) return;
   void env.appSecret; // a missing or short secret should stop the boot, not the first request
-  assertStorageConfigured();
   await publishConsentTexts(db());
   const worker = (holder.__ejWorker = new Worker().start());
   console.log(`[worker] ${worker.id} started${env.demoMode ? " in demo mode: replays only, no API calls" : ""}`);

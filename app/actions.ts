@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireOrganizer, signIn, signOut, signUp } from "@/lib/auth";
+import { openDemo, requireOrganizer, signIn, signOut, signUp } from "@/lib/auth";
 import { setPaused } from "@/lib/clothsy";
 import { ruleOut, toggleDesign, uploadDesign } from "@/lib/designs";
 import { cancelQueued, enqueueMissing, type QueueOrder, replayGroup, retryRender } from "@/lib/engine/queue";
@@ -26,10 +26,13 @@ async function run(fn: () => Promise<string | void>): Promise<Result> {
   }
 }
 
-/** Runs an action on a group this organizer owns, then refreshes its pages. */
-async function onGroup(groupId: string, fn: (organizerId: string) => Promise<string | void>): Promise<Result> {
+const NOT_IN_DEMO = "That's switched off in the demo. Everything you can do with previews that already exist works.";
+
+/** Runs an action on a group this organizer owns, then refreshes its pages. The demo refuses anything not marked for it. */
+async function onGroup(groupId: string, fn: (organizerId: string) => Promise<string | void>, inDemo = false): Promise<Result> {
   const me = await requireOrganizer();
   return run(async () => {
+    if (me.is_demo && !inDemo) throw new UserError(NOT_IN_DEMO);
     if (!(await ownGroup(me.id, groupId))) throw new UserError("That group doesn't exist.");
     const out = await fn(me.id);
     revalidatePath(`/groups/${groupId}`, "layout");
@@ -50,6 +53,10 @@ export async function signUpAction(_: Result, f: FormData): Promise<Result> {
   const r = await run(() => signUp({ email: text(f, "email"), name: text(f, "name"), password: text(f, "password"), code: text(f, "code") }));
   return r.error ? r : redirect("/groups/new");
 }
+export async function openDemoAction(): Promise<Result> {
+  const r = await run(() => openDemo());
+  return r.error ? r : redirect(`/groups/${r.ok}`);
+}
 export async function signOutAction() {
   await signOut();
   redirect("/");
@@ -57,6 +64,7 @@ export async function signOutAction() {
 
 export async function createGroupAction(_: Result, f: FormData): Promise<Result> {
   const me = await requireOrganizer();
+  if (me.is_demo) return { error: NOT_IN_DEMO };
   const names = f.getAll("memberName").map(String);
   const sizes = f.getAll("memberSize").map(String);
   const phones = f.getAll("memberPhone").map(String);
@@ -86,16 +94,16 @@ export async function uploadDesignAction(g: string, _: Result, f: FormData): Pro
 
 export const enqueueAction = async (g: string, order: QueueOrder, expected: number, only: string[]) =>
   onGroup(g, async () => void (await enqueueMissing(g, order === "member" ? "member" : "design", expected, only.map(uuid))));
-export const ruleOutAction = async (g: string, id: string, out: boolean) => onGroup(g, () => ruleOut(g, uuid(id), out));
+export const ruleOutAction = async (g: string, id: string, out: boolean) => onGroup(g, () => ruleOut(g, uuid(id), out), true);
 export const retryAction = async (g: string, id: string) => onGroup(g, () => retryRender(g, uuid(id)));
 export const cancelAction = async (g: string) => onGroup(g, async () => void (await cancelQueued(g)));
-export const replayAction = async (g: string) => onGroup(g, async () => void (await replayGroup(g)));
+export const replayAction = async (g: string) => onGroup(g, async () => void (await replayGroup(g)), true);
 export const raiseBudgetAction = async (g: string, by: number) => onGroup(g, () => raiseBudget(g, by));
-export const shareAction = async (g: string, on: boolean) => onGroup(g, () => setSharing(g, on));
+export const shareAction = async (g: string, on: boolean) => onGroup(g, () => setSharing(g, on), true);
 export const decideAction = async (g: string, designId: string, wear: Record<string, string> = {}) =>
-  onGroup(g, (me) => decide(g, me, uuid(designId), Object.fromEntries(Object.entries(wear).map(([m, d]) => [uuid(m), uuid(d)]))));
-export const reopenAction = async (g: string) => onGroup(g, () => reopen(g));
-export const issueSheetAction = async (g: string) => onGroup(g, async () => void (await issueSheet(g)));
+  onGroup(g, (me) => decide(g, me, uuid(designId), Object.fromEntries(Object.entries(wear).map(([m, d]) => [uuid(m), uuid(d)]))), true);
+export const reopenAction = async (g: string) => onGroup(g, () => reopen(g), true);
+export const issueSheetAction = async (g: string) => onGroup(g, async () => void (await issueSheet(g)), true);
 
 /** Called from the member's page. Her link is her permission. */
 export async function withdrawAction(token: string): Promise<Result> {

@@ -17,6 +17,8 @@ export interface Group {
   id: string; organizer_id: string; name: string; event_date: string | null;
   status: "draft" | "collecting" | "rendering" | "decided" | "ordered" | "archived";
   share_enabled: boolean; share_version: number; share_expires_at: Date | null;
+  /** A visitor's copy of the demo. The people in it don't exist. */
+  is_demo: boolean;
 }
 export type MemberState = "invited" | "consented" | "photo_ready" | "rendering" | "ready" | "failed" | "removed";
 export interface Member {
@@ -27,7 +29,8 @@ export interface Member {
 export interface NewMember { name: string; size?: string; phone?: string }
 
 const GROUP_COLS = (q: Q) => q`id, organizer_id, name, to_char(event_date, 'YYYY-MM-DD') as event_date, status,
-  share_enabled, share_version, share_expires_at`;
+  share_enabled, share_version, share_expires_at,
+  (select o.is_demo from organizer o where o.id = "group".organizer_id) as is_demo`;
 
 /** Every organizer action starts here. Null for someone else's group, same as for no group. */
 export async function ownGroup(organizerId: string, groupId: string): Promise<Group | null> {
@@ -161,13 +164,13 @@ export const inviteUrl = (inviteId: string) => `${env.baseUrl}/m/${linkToken("in
 
 export interface Invite {
   member_id: string; group_id: string; display_name: string; group_name: string; organizer_name: string;
-  expired: boolean; used: boolean; has_photo: boolean; photo_rejected: boolean; closed: boolean; state: MemberState;
+  expired: boolean; used: boolean; has_photo: boolean; photo_rejected: boolean; closed: boolean; demo: boolean; state: MemberState;
 }
 
 /** Null when the link was never valid or was revoked. An expired link still allows deletion. */
 export async function findInvite(token: string): Promise<Invite | null> {
   const [i] = await db()<Invite[]>`
-    select m.id as member_id, m.group_id, m.display_name, m.state, g.name as group_name, o.name as organizer_name,
+    select m.id as member_id, m.group_id, m.display_name, m.state, g.name as group_name, o.name as organizer_name, o.is_demo as demo,
            i.expires_at < now() as expired, i.used_at is not null as used,
            g.status in ('decided','ordered','archived') as closed,
            exists (select 1 from photo p where p.member_id = m.id) as has_photo,
@@ -191,6 +194,7 @@ export async function acceptPhoto(
   if (invite.expired) throw new UserError("This link has expired. Ask for a new one.");
   if (invite.used) throw new UserError("This link was already used. Ask for a new one to change your photo.");
   if (invite.closed) throw new UserError("This group has already chosen, so it isn't taking photos.");
+  if (invite.demo) throw new UserError("This is a demo, so it doesn't take photos.");
   if (!input.agreed) throw new UserError("Tick the box to agree before sending your photo.");
   const wording = currentConsent(input.version);
   if (!wording) throw new UserError("The consent text changed. Reload the page and read it again.");

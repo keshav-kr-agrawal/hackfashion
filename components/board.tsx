@@ -105,6 +105,12 @@ export function Board({ groupId, initial, feed, token }: {
 
   return (
     <div>
+      {data.demo && (
+        <p className="mb-6 border-l-4 border-bottle bg-bottle/10 px-3 py-2 text-sm">
+          <strong className="font-semibold">This is a demo.</strong> These five people don't exist: their photos are AI-generated and their answers are made up. The previews are real ones from the Clothsy try-on API.
+          {org && " This copy is yours, so change anything you like. It can't spend credits."}
+        </p>
+      )}
       {org && <Controls groupId={groupId} data={data} org={org} done={done} refresh={refresh} />}
       {offline && <p role="status" className="mb-3 text-sm text-rust">Can't reach the server. Trying again.</p>}
       {anyReplay && (

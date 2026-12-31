@@ -1,0 +1,151 @@
+{
+ "group": "Priya's sangeet",
+ "organizer": "Kavita",
+ "date": "2027-02-14",
+ "designs": [
+  "rani-mirror-dress",
+  "marigold-dress",
+  "plum-mirror-dress"
+ ],
+ "ruledOut": [
+  "plum-mirror-dress"
+ ],
+ "people": [
+  {
+   "name": "Priya",
+   "size": "M",
+   "width": 1067,
+   "height": 1600,
+   "bytes": 100850,
+   "sha256": "90c3fb29197cb1fa49fcd6bdbebe29d50ba5d70d87948d44a7aa3b1e23db975a",
+   "previews": [
+    {
+     "file": "priya-marigold",
+     "design": "marigold-dress",
+     "colour": 0.76,
+     "madeAt": "2026-12-31T15:52:06.015Z",
+     "says": "yes"
+    },
+    {
+     "file": "priya-plum",
+     "design": "plum-mirror-dress",
+     "colour": 0.86,
+     "madeAt": "2026-12-31T15:52:02.868Z"
+    },
+    {
+     "file": "priya-rani",
+     "design": "rani-mirror-dress",
+     "colour": 0.58,
+     "madeAt": "2026-12-31T15:51:59.220Z",
+     "says": "yes"
+    }
+   ]
+  },
+  {
+   "name": "Sunita",
+   "size": "XL",
+   "width": 1067,
+   "height": 1600,
+   "bytes": 106255,
+   "sha256": "66488f6209f2578dd9a35cc9bcfbe0dc25c456587d3bff27a2007c80909919a2",
+   "previews": [
+    {
+     "file": "sunita-marigold",
+     "design": "marigold-dress",
+     "colour": 0.59,
+     "madeAt": "2026-12-31T15:52:11.488Z",
+     "says": "no",
+     "note": "Too bright for me"
+    },
+    {
+     "file": "sunita-plum",
+     "design": "plum-mirror-dress",
+     "colour": 0.85,
+     "madeAt": "2026-12-31T15:52:06.051Z"
+    },
+    {
+     "file": "sunita-rani",
+     "design": "rani-mirror-dress",
+     "colour": 0.54,
+     "madeAt": "2026-12-31T15:51:59.440Z",
+     "says": "yes"
+    }
+   ]
+  },
+  {
+   "name": "Ananya",
+   "size": "S",
+   "width": 832,
+   "height": 1248,
+   "bytes": 98121,
+   "sha256": "0b342c73b2cc69972d89f31c218499d8f965a82581b131ccabf8973cb031d47f",
+   "previews": [
+    {
+     "file": "ananya-marigold",
+     "design": "marigold-dress",
+     "colour": 0.7,
+     "madeAt": "2026-12-31T15:53:15.837Z",
+     "says": "yes"
+    },
+    {
+     "file": "ananya-rani",
+     "design": "rani-mirror-dress",
+     "colour": 0.57,
+     "madeAt": "2026-12-31T15:53:19.384Z",
+     "says": "no",
+     "note": "The neck feels too heavy on me"
+    }
+   ]
+  },
+  {
+   "name": "Rekha",
+   "size": "L",
+   "width": 832,
+   "height": 1248,
+   "bytes": 95293,
+   "sha256": "9a85577054afeea497c226af2b4d310c3e9cf4f5a3c9766a20d66cc0f95d8c0f",
+   "previews": [
+    {
+     "file": "rekha-marigold",
+     "design": "marigold-dress",
+     "colour": 0.78,
+     "madeAt": "2026-12-31T15:53:22.342Z",
+     "says": "no",
+     "note": "Yellow makes me look tired"
+    },
+    {
+     "file": "rekha-rani",
+     "design": "rani-mirror-dress",
+     "colour": 0.46,
+     "madeAt": "2026-12-31T15:53:26.277Z",
+     "says": "yes"
+    }
+   ]
+  },
+  {
+   "name": "Divya",
+   "size": "M",
+   "width": 832,
+   "height": 1248,
+   "bytes": 92905,
+   "sha256": "e29186e03dd793d6a88a31b02420f34e25d206b833299c0ee1f0014fe50b9867",
+   "previews": [
+    {
+     "file": "divya-marigold",
+     "design": "marigold-dress",
+     "colour": 0.89,
+     "madeAt": "2026-12-31T15:53:22.341Z",
+     "says": "yes"
+    },
+    {
+     "file": "divya-rani",
+     "design": "rani-mirror-dress",
+     "colour": 0.5,
+     "madeAt": "2026-12-31T15:53:19.183Z",
+     "says": "no",
+     "note": "I'm wearing pink on the wedding day"
+    }
+   ]
+  }
+ ]
+}

@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./db";
+import { createDemo } from "./demo";
 import { env } from "./env";
 import { UserError } from "./errors";
 import { createOrganizer } from "./organizers";
@@ -11,13 +12,13 @@ import { checkPassword, hashPassword, randomToken, sameSecret, sha256 } from "./
 const COOKIE = "ej_session";
 const DAYS = 30;
 
-export interface Organizer { id: string; email: string; name: string; is_admin: boolean }
+export interface Organizer { id: string; email: string; name: string; is_admin: boolean; is_demo: boolean }
 
 export const currentOrganizer = cache(async (): Promise<Organizer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const [o] = await db()<Organizer[]>`
-    select o.id, o.email, o.name, o.is_admin from session s join organizer o on o.id = s.organizer_id
+    select o.id, o.email, o.name, o.is_admin, o.is_demo from session s join organizer o on o.id = s.organizer_id
     where s.token_hash = ${sha256(token)} and s.expires_at > now()`;
   return o ?? null;
 });
@@ -74,6 +75,14 @@ export async function signUp(input: { email: string; name: string; password: str
   if (mode === "code" && !sameSecret(input.code.trim(), env.signupCode!)) throw new UserError("That access code isn't right.");
   const id = await createOrganizer(input.email, input.name, input.password, false);
   await openSession(id);
+}
+
+/** Signs a visitor in to a copy of the demo that only they can see. */
+export async function openDemo(): Promise<string> {
+  throttle(`demo:${await clientIp()}`, 30, 60 * 60_000);
+  const { organizerId, groupId } = await createDemo();
+  await openSession(organizerId);
+  return groupId;
 }
 
 export async function signOut() {

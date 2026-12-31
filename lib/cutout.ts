@@ -71,6 +71,7 @@ async function run(image: Uint8Array): Promise<Cutout | null> {
   const bh = Math.round((bw / meta.width) * meta.height);
   const mask = await sharp(alpha.mask, { raw: { width: w, height: h, channels: 1 } }).resize(bw, bh, { fit: "fill", kernel: "cubic" }).toColourspace("b-w").raw().toBuffer();
   const colour = await sharp(image).flatten({ background: "#fff" }).resize(bw, bh).toColourspace("srgb").removeAlpha().raw().toBuffer();
+  clearEdge(colour, mask, bw, bh);
   const rgba = Buffer.alloc(bw * bh * 4);
   for (let i = 0; i < bw * bh; i++) {
     rgba[i * 4] = colour[i * 3]!;
@@ -91,6 +92,50 @@ async function run(image: Uint8Array): Promise<Cutout | null> {
   // Reaching the bottom edge is not enough: many full-length pictures end right at the shoes.
   const tall = ((alpha.y1 - alpha.y0) * fy) / ((alpha.x1 - alpha.x0) * fx);
   return { bytes, cropped: alpha.y1 >= h * 0.985 && tall < 2.1 };
+}
+
+/**
+ * The outermost pixels are part person, part wall, which shows as a pale line round hands and sleeves
+ * once the wall is gone. Each is compared with the nearest pixel that is surely person and the nearest
+ * that is surely wall, to work out how much of it is wall, and that much is taken away.
+ */
+function clearEdge(colour: Buffer, mask: Buffer, w: number, h: number) {
+  const BAND = 3, REACH = 9;
+  const solid = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= h || mask[y * w + x]! > 245; // the picture's own edge is not an outline
+  const person = new Uint8Array(w * h), wall = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let all = solid(x, y);
+    for (let d = 1; all && d <= BAND; d++) all = solid(x - d, y) && solid(x + d, y) && solid(x, y - d) && solid(x, y + d);
+    person[y * w + x] = Number(all);
+    wall[y * w + x] = Number(mask[y * w + x]! < 8);
+  }
+  const span = 2 * REACH + 1;
+  const near = Array.from({ length: span * span }, (_, i) => [(i % span) - REACH, ((i / span) | 0) - REACH] as const)
+    .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const nearest = (set: Uint8Array, x: number, y: number) => {
+    for (const [dx, dy] of near) if (x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h && set[(y + dy) * w + x + dx]) return (y + dy) * w + x + dx;
+    return -1;
+  };
+  const was = Buffer.from(colour);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (person[i] || !mask[i]) continue;
+    const p = nearest(person, x, y), q = nearest(wall, x, y);
+    if (p < 0 || q < 0) continue; // a strand of hair, too thin to have an inside
+    let along = 0, apart = 0;
+    for (let c = 0; c < 3; c++) {
+      const d = was[p * 3 + c]! - was[q * 3 + c]!;
+      along += (was[i * 3 + c]! - was[q * 3 + c]!) * d;
+      apart += d * d;
+    }
+    if (apart < 1600) continue; // skin or cloth the colour of the wall: nothing to measure
+    const share = Math.min(1, Math.max(0, along / apart));
+    mask[i] = Math.min(mask[i]!, Math.round(Math.min(1, Math.max(0, (share - 0.15) / 0.65)) * 255));
+    for (let c = 0; c < 3; c++) {
+      const own = (was[i * 3 + c]! - (1 - share) * was[q * 3 + c]!) / Math.max(share, 0.35);
+      colour[i * 3 + c] = Math.min(255, Math.max(0, Math.round(share > 0.35 ? own : was[p * 3 + c]!)));
+    }
+  }
 }
 
 /** Drops specks and stray objects the model half-believed in: only the biggest solid shape stays. */

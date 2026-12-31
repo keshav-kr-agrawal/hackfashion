@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { openDemoAction } from "@/app/actions";
 import { Footer, Header } from "@/components/chrome";
+import { ActionForm, Submit } from "@/components/ui";
 import { currentOrganizer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -22,17 +24,22 @@ export default async function Home() {
             Buying one outfit for the whole family or team? Send each person a link. They add a photo, and you see everyone standing together in every design you're considering.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            {me ? (
-              <Link className="btn btn-main" href="/groups">Your groups</Link>
-            ) : (
+            {me && <Link className="btn btn-main" href="/groups">{me.is_demo ? "Back to the demo" : "Your groups"}</Link>}
+            {!me && (
               <>
-                <Link className="btn btn-main" href="/login?new=1">Start a group</Link>
+                <ActionForm action={openDemoAction}><Submit busy="Opening the demo">Try the demo</Submit></ActionForm>
+                <Link className="btn" href="/login?new=1">Start a group</Link>
                 <Link className="btn" href="/login">Sign in</Link>
               </>
             )}
             {env.exampleBoardUrl && <a className="btn" href={env.exampleBoardUrl}>See a finished board</a>}
           </div>
+          {!me && <p className="hint mt-3">The demo needs no account. You get a finished group of your own to play with.</p>}
         </div>
+        <figure className="mt-10">
+          <img src="/group.jpg" width={1600} height={1072} alt="Five women of different ages and builds standing together. Three wear a pink embroidered dress and two wear a yellow one." className="w-full" />
+          <figcaption className="hint mt-2">Two of them said no to the pink dress and two said no to the yellow one. This is the mix nobody said no to. These five people are AI-generated, and what they wear are real Clothsy AI try-ons.</figcaption>
+        </figure>
         <ul className="mt-10 grid grid-cols-3 bg-[#aaa6a2] sm:grid-cols-6">
           {garments.map((g) => (
             <li key={g.id}><img src={`/api/img/design/${g.id}?w=480`} alt={g.name} className="aspect-[3/4] w-full object-cover" /></li>

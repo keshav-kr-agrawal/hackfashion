@@ -20,7 +20,8 @@ export const env = {
     if (s.length < 32) throw new Error("APP_SECRET must be at least 32 characters.");
     return s;
   },
-  get baseUrl() { return (process.env.APP_BASE_URL || "http://localhost:3000").replace(/\/+$/, ""); },
+  /** Render tells the app its own address, so nobody has to type it in after the first deploy. */
+  get baseUrl() { return (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000").replace(/\/+$/, ""); },
   get signupCode() { return process.env.SIGNUP_CODE || null; },
   get clothsyKey() { return process.env.CLOTHSY_API_KEY || null; },
   get clothsyBaseUrl() { return process.env.CLOTHSY_BASE_URL || undefined; },

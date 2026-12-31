@@ -40,9 +40,10 @@ export async function groupCredits(q: Q, groupId: string): Promise<GroupCredits>
   return r!;
 }
 
-/** What the whole app may still reserve under CREDIT_BUDGET. */
+/** What the whole app may still reserve under CREDIT_BUDGET. Demo copies show credits that were spent once, long ago. */
 export async function appCreditsLeft(q: Q): Promise<number> {
   const [r] = await q<{ used: number }[]>`
-    select coalesce(-sum(delta), 0)::int as used from credit_ledger where reason in ('reserve','refund')`;
+    select coalesce(-sum(delta), 0)::int as used from credit_ledger l where reason in ('reserve','refund')
+      and not exists (select 1 from "group" g join organizer o on o.id = g.organizer_id where g.id = l.group_id and o.is_demo)`;
   return env.creditBudget - r!.used;
 }

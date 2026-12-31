@@ -27,6 +27,8 @@ export interface Cell {
 }
 export interface BoardData {
   name: string;
+  /** The demo: these people don't exist and what they said is made up. */
+  demo: boolean;
   status: Group["status"];
   designs: { id: string; name: string; price: number | null; sample: boolean; refused: boolean; ruledOut: boolean }[];
   members: { id: string; name: string; state: MemberState; hasPhoto: boolean }[];
@@ -98,6 +100,7 @@ export async function boardData(group: Group, forOrganizer: boolean): Promise<Bo
   const settled = decision && ["decided", "ordered"].includes(group.status) ? decision : null;
   const data: BoardData = {
     name: group.name,
+    demo: group.is_demo,
     status: group.status,
     designs: designs.map((d) => ({ id: d.id, name: d.name, price: d.price_inr, sample: d.slug !== null, refused: d.status === "rejected_by_api", ruledOut: d.ruled_out })),
     members: members.map((m) => ({ id: m.id, name: m.display_name, state: m.state, hasPhoto: m.has_photo })),
