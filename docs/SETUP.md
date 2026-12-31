@@ -42,31 +42,34 @@ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres npm test
 
 The user in that URL must be able to create databases. Each test file makes its own and drops it.
 
-## Deploy
+## Put it online
 
-1. Create a Neon database and an R2 bucket. Keep the bucket private.
-2. In Render, create a Blueprint from this repo. `render.yaml` lists the variables it will ask for.
-3. Set `APP_BASE_URL` to the public address, then redeploy. Links are built from it.
-4. Create the operator account from a machine that can reach the database:
+You need a Render account and your Clothsy key. The free plan is enough to start.
+
+1. In Render, choose **New > Blueprint** and pick this repo. If the latest work isn't on `main` yet, pick its branch.
+2. Paste the Clothsy key when it asks for `CLOTHSY_API_KEY`. Render makes the database and every other setting.
+3. Wait for the build, open the address, and press **Try the demo**.
+
+To open an account of your own, read `SIGNUP_CODE` under **Environment** and use it on **Start a group**.
+Anyone with that code can spend your credits, up to `CREDIT_BUDGET`. The blueprint sets that to 6.
+
+**Before judging, move the web service to a paid plan** so the site doesn't sleep. `render.yaml` says
+what each plan is good for. The demo works the same on all of them.
+
+- The free database is deleted 30 days after it is made. One made on 1 January lasts through 30 January.
+- Photos and previews are kept in the database. Set the `R2_*` variables or `STORAGE_DIR` to keep them elsewhere.
+- With your own domain, set `APP_BASE_URL` to it. Links are built from it.
+- For an operator account, which has the switch that stops all spending, run this from a machine that can
+  reach the database:
 
 ```bash
 ORGANIZER_PASSWORD='...' npm run organizer -- you@example.com "Your Name" --admin
 ```
 
-The blueprint uses the `standard` plan (2 GB). The app reached 520 MB while cutting people out, and
-`starter` has 512 MB. To use `starter`, set `CUTOUTS=off`. Cutting takes about 5 seconds a person on two
-fast cores and longer on a small server, so people join the picture a little after their preview lands.
-
 Run one instance. The queue limits hold across several, but the login limits are per process.
 
-## For the video and the judges
+## Showing it to people
 
-- Make the demo group's previews for real, once. **Replay the board** on the board page then plays
-  them again from storage as often as you like. The board says it is a replay.
-- `DEMO_MODE=true` blocks every API call and leaves replay working.
-- Photos and previews are deleted after 30 days. For judging that ends on 29 January, make the demo
-  group's photos and previews on or after 1 January.
-- Give judges a login made with `npm run organizer`. `CREDIT_BUDGET` caps what they can spend.
-- Set `EXAMPLE_BOARD_URL` to the demo group's board link. The front page then shows **See a finished
-  board**. Everyone in that group has to agree to being public first. Board links last 30 days.
-- The Operator page has the switch that stops all spending.
+- **Replay the board** plays finished previews again from storage as often as you like. The board says
+  it is a replay.
+- `DEMO_MODE=true` blocks every API call and leaves replay and the demo working.

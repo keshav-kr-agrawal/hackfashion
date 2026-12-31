@@ -4,7 +4,6 @@ import { Footer, Header } from "@/components/chrome";
 import { ActionForm, Submit } from "@/components/ui";
 import { currentOrganizer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +31,6 @@ export default async function Home() {
                 <Link className="btn" href="/login">Sign in</Link>
               </>
             )}
-            {env.exampleBoardUrl && <a className="btn" href={env.exampleBoardUrl}>See a finished board</a>}
           </div>
           {!me && <p className="hint mt-3">The demo needs no account. You get a finished group of your own to play with.</p>}
         </div>
